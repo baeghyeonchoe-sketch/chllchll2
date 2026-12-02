@@ -440,7 +440,16 @@ function commentOf(ind, sig, pos){
 }
 
 /* ── REST scheduler (업비트 origin-rate-limit 대응) ───── */
-var REST = { lastAt: 0, minGap: 18000, coolUntil: 0, busy: false };
+var REST = { lastAt: 0, minGap: 18000, coolUntil: 0, busy: false, busyAt: 0, timeouts: 0 };
+function fetchT(url, ms){
+  var ctrl = new AbortController();
+  var t = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, ms || 12000);
+  return fetch(url, { cache:'no-store', signal: ctrl.signal }).then(function(r){
+    clearTimeout(t); return r;
+  }, function(e){
+    clearTimeout(t); REST.timeouts++; throw e;
+  });
+}
 var queue = [];
 function enqueue(market, force){
   if (!market) return;
@@ -451,6 +460,7 @@ function enqueue(market, force){
 async function pump(){
   if (REST.busy) return;
   REST.busy = true;
+  REST.busyAt = Date.now();
   try {
     while (queue.length) {
       var now = Date.now();
@@ -471,7 +481,7 @@ async function pump(){
 async function fetchCandles(market){
   var url = 'https://api.upbit.com/v1/candles/minutes/60?market=' + encodeURIComponent(market) + '&count=60';
   try {
-    var res = await fetch(url, { cache:'no-store' });
+    var res = await fetchT(url, 12000);
     if (res.status === 429) {
       diag.r429++;
       REST.coolUntil = Date.now() + 12000;
@@ -647,7 +657,7 @@ function startFallback(){
     if (Date.now() < Math.max(REST.lastAt + REST.minGap, REST.coolUntil)) return;
     REST.lastAt = Date.now();
     try {
-      var res = await fetch('https://api.upbit.com/v1/ticker?markets=' + wsMarkets().join(','), { cache:'no-store' });
+      var res = await fetchT('https://api.upbit.com/v1/ticker?markets=' + wsMarkets().join(','), 15000);
       if (res.status === 429) { diag.r429++; REST.coolUntil = Date.now() + 20000; return; }
       if (!res.ok) return;
       var arr = await res.json();
@@ -1061,6 +1071,9 @@ function boot(){
 
   // 10초 자동 새로고침
   setInterval(function(){
+    if (REST.busy && REST.busyAt && Date.now() - REST.busyAt > 40000) {
+      REST.busy = false; REST.busyAt = 0; diag.unstick = (diag.unstick || 0) + 1;
+    }
     refreshRotation();
     if (!ws || (ws.readyState !== 0 && ws.readyState !== 1)) connectWS();
     render();
@@ -1078,7 +1091,7 @@ function boot(){
     return {
       ws: diag.ws, wsRetries: diag.wsRetries, closeCount: diag.closeCount || 0, lastClose: diag.lastClose || '', fallback: diag.fallback,
       candleOk: diag.candleOk, candleErr: diag.candleErr, r429: diag.r429,
-      minGap: REST.minGap, queue: queue.length,
+      minGap: REST.minGap, queue: queue.length, busy: REST.busy, busyFor: REST.busyAt ? Date.now()-REST.busyAt : 0, timeouts: REST.timeouts, unstick: diag.unstick || 0,
       quoteMarkets: Object.keys(quotes),
       btc: quotes[BTC] ? quotes[BTC].price : null,
       items: state.items.map(function(i){
