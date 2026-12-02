@@ -93,6 +93,8 @@ body{
 .bubble-txt{font-size:12.8px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.45;word-break:keep-all}
 .bubble-meta{margin-top:4px;font-size:11px;font-weight:700;color:var(--ink3);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .bubble-meta .pill{background:var(--mint-soft);color:var(--mint-deep);border-radius:999px;padding:1px 7px;font-weight:800}
+.bubble-meta .pill.up{background:var(--coral-soft);color:var(--coral-deep)}
+.bubble-meta .pill.down{background:#e3f0ff;color:#2f6fb8}
 
 /* ── btc hero ── */
 .hero{margin:0 0 12px;background:linear-gradient(150deg,#ffe7d3 0%,#ffdfe6 52%,#ece6ff 100%);border-radius:26px;padding:15px 16px 12px;color:var(--ink);box-shadow:0 10px 26px rgba(211,150,150,.18), inset 0 0 0 1px rgba(255,255,255,.7);position:relative;overflow:hidden}
@@ -275,6 +277,7 @@ body{
   .bad-warn{background:#463522;color:#f5c078}
   .bad-cool{background:#25374d;color:#9ecbf5}
   .iconbtn,.mini{background:var(--card2);border-color:var(--line)}
+  .bubble-meta .pill.down{background:#25374d;color:#9ecbf5}
   .toast{background:rgba(20,14,22,.95)}
   .btn-del{background:#4a2c2f;color:#ffaaa0}
   .g-track{background:linear-gradient(90deg,#24374d 0%,#3b2f38 48%,#4d2b2d 100%)}
@@ -994,7 +997,8 @@ function renderKkokko(){
       mood = 'calm';
       line = '딱 제자리! 오늘은 쉬어가는 날 🍵';
     }
-    meta = '<span class="pill">' + (pl > 0 ? '+' : '') + fmtKrw(pl) + '원</span><span>' + fmtPct(pct) + '</span>';
+    meta = '<span class="pill ' + (pl > 0 ? 'up' : pl < 0 ? 'down' : '') + '">' + (pl > 0 ? '+' : '') + fmtKrw(pl) + '원</span>' +
+           '<span class="' + dirCls(pl) + '">' + fmtPct(pct) + '</span>';
   }
   var m = $('mascot');
   if (m) {
