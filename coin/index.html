@@ -232,7 +232,7 @@ body{
 </div>
 
 <div class="backdrop" id="backdrop"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
   <div class="grab"></div>
   <h3 id="sheetTitle">종목 추가</h3>
   <div class="field">
@@ -440,7 +440,7 @@ function commentOf(ind, sig, pos){
 }
 
 /* ── REST scheduler (업비트 origin-rate-limit 대응) ───── */
-var REST = { lastAt: 0, minGap: 12000, coolUntil: 0, busy: false };
+var REST = { lastAt: 0, minGap: 18000, coolUntil: 0, busy: false };
 var queue = [];
 function enqueue(market, force){
   if (!market) return;
@@ -474,8 +474,8 @@ async function fetchCandles(market){
     var res = await fetch(url, { cache:'no-store' });
     if (res.status === 429) {
       diag.r429++;
-      REST.coolUntil = Date.now() + 25000;
-      REST.minGap = Math.min(30000, REST.minGap + 4000);
+      REST.coolUntil = Date.now() + 30000;
+      REST.minGap = Math.min(40000, REST.minGap + 5000);
       candleMeta[market] = { at: Date.now(), ok:false, err:'rate-limit' };
       queue.push(market);
       return;
@@ -503,7 +503,7 @@ async function fetchCandles(market){
       }
     }
     bars[market] = list;
-    if (REST.minGap > 12000 && diag.r429 === 0) REST.minGap = Math.max(12000, REST.minGap - 1000);
+    if (REST.minGap > 14000) REST.minGap = Math.max(14000, REST.minGap - 1000);
     candleMeta[market] = { at: Date.now(), ok:true };
     diag.candleOk++;
     diag.lastCandleAt = Date.now();
@@ -525,10 +525,10 @@ function refreshRotation(){
   list.forEach(function(m){
     if (seen[m]) return; seen[m] = 1;
     if (queue.indexOf(m) >= 0) return;
-    var age = candleAge(m);
-    if (age > 50000 || !candleMeta[m] || !candleMeta[m].ok) {
-      if (age > 4000 || !candleMeta[m]) enqueue(m);
-    }
+    var meta = candleMeta[m];
+    if (!meta) { enqueue(m); return; }
+    if (!meta.ok) { if (Date.now() - (meta.at || 0) > 20000) enqueue(m); return; }
+    if (Date.now() - meta.at > 240000) enqueue(m);   // 지표는 4분마다 REST 보정, 그 사이는 실시간 봉으로 갱신
   });
   diag.queue = queue.length;
 }
@@ -568,7 +568,7 @@ function connectWS(){
     clearInterval(wsPingTimer);
     wsPingTimer = setInterval(function(){
       if (ws && ws.readyState === 1) { try { ws.send('PING'); } catch (e) {} }
-    }, 50000);
+    }, 25000);
   };
   ws.onmessage = function(ev){
     var text = ev.data;
@@ -576,14 +576,17 @@ function connectWS(){
       try { text = new TextDecoder('utf-8').decode(text); } catch (e) { return; }
     }
     if (typeof text !== 'string') return;
-    if (text === 'PING' || text === 'PONG' || text.charAt(0) !== '{') return;
+    if (text === 'PING') { try { if (ws && ws.readyState === 1) ws.send('PONG'); } catch (e) {} return; }
+    if (text === 'PONG' || text.charAt(0) !== '{') return;
     var j;
     try { j = JSON.parse(text); } catch (e) { return; }
     if (j && j.type === 'ticker' && j.code) applyTicker(j);
   };
   ws.onerror = function(){ diag.ws = 'error'; };
-  ws.onclose = function(){
+  ws.onclose = function(ev){
     diag.ws = 'closed';
+    diag.lastClose = (ev && ev.code) + ':' + (ev && ev.reason ? String(ev.reason).slice(0, 40) : '');
+    diag.closeCount = (diag.closeCount || 0) + 1;
     clearInterval(wsPingTimer);
     setLive('warn', '재연결 중');
     wsRetry++;
@@ -665,7 +668,7 @@ function scheduleRender(){
   if (renderQueued) return;
   renderQueued = true;
   var now = Date.now();
-  var wait = Math.max(0, 400 - (now - lastRender));
+  var wait = Math.max(0, 550 - (now - lastRender));
   setTimeout(function(){ renderQueued = false; lastRender = Date.now(); render(); }, wait);
 }
 
@@ -783,6 +786,7 @@ function renderAlerts(){
   }).join('');
 }
 
+var lastListHtml = '';
 function renderList(){
   var host = $('list');
   var html = '';
@@ -830,7 +834,7 @@ function renderList(){
                 '<span>괴리 <b>' + fmtPct(ind.gapPct) + '</b></span></div>';
       } else {
         var meta = candleMeta[it.market];
-        var note = meta && meta.err ? '지표 지연 (' + esc(meta.err) + ')' : '1시간봉 지표 계산 중';
+        var note = meta && meta.err === 'rate-limit' ? '시세는 실시간 · 지표 잠시 대기' : (meta && meta.err ? '지표 다시 불러오는 중' : '1시간봉 지표 계산 중');
         html += '<div class="ind loading"><span class="spin"></span>' + note + '</div>';
       }
     } else {
@@ -839,7 +843,7 @@ function renderList(){
     }
     html += '</div>';
   });
-  host.innerHTML = html;
+  if (html !== lastListHtml) { host.innerHTML = html; lastListHtml = html; }
   $('secCnt').textContent = state.items.length + '개';
   var newest = 0;
   Object.keys(candleMeta).forEach(function(k){ if (candleMeta[k] && candleMeta[k].ok) newest = Math.max(newest, candleMeta[k].at); });
@@ -871,10 +875,12 @@ function openSheet(market){
   updateHint();
   $('backdrop').classList.add('on');
   $('sheet').classList.add('on');
+  $('sheet').setAttribute('aria-hidden', 'false');
 }
 function closeSheet(){
   $('backdrop').classList.remove('on');
   $('sheet').classList.remove('on');
+  $('sheet').setAttribute('aria-hidden', 'true');
   editing = null;
 }
 function resolveMarket(raw){
@@ -955,6 +961,7 @@ function saveSheet(){
   }
   saveState();
   closeSheet();
+  lastListHtml = '';
   enqueue(item.market, true);
   if (item.market === BTC) enqueue(BTC, true);
   resubscribe();
@@ -967,6 +974,7 @@ function deleteCurrent(){
   delete quotes[m]; delete bars[m]; delete candleMeta[m];
   saveState();
   closeSheet();
+  lastListHtml = '';
   toast('삭제했어요');
   render();
 }
@@ -1066,7 +1074,7 @@ function boot(){
 
   window.__diag = function(){
     return {
-      ws: diag.ws, wsRetries: diag.wsRetries, fallback: diag.fallback,
+      ws: diag.ws, wsRetries: diag.wsRetries, closeCount: diag.closeCount || 0, lastClose: diag.lastClose || '', fallback: diag.fallback,
       candleOk: diag.candleOk, candleErr: diag.candleErr, r429: diag.r429,
       minGap: REST.minGap, queue: queue.length,
       quoteMarkets: Object.keys(quotes),
