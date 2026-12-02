@@ -1040,7 +1040,7 @@ $('cancelBtn').addEventListener('click', closeSheet);
 $('backdrop').addEventListener('click', closeSheet);
 $('saveBtn').addEventListener('click', saveSheet);
 $('delBtn').addEventListener('click', function(){
-  if (editing && window.confirm(coinLabel(editing).name + '을(를) 목록에서 삭제할까요?')) deleteCurrent();
+  if (editing && window.confirm(coinLabel(editing).name + ' 종목을 목록에서 삭제할까요?')) deleteCurrent();
 });
 $('fSym').addEventListener('input', function(){
   var up = String(this.value).toUpperCase().replace(/\s+/g,'');
@@ -1100,9 +1100,6 @@ function boot(){
 
   // 10초 자동 새로고침
   setInterval(function(){
-    if (REST.busy && REST.busyAt && Date.now() - REST.busyAt > 40000) {
-      REST.busy = false; REST.busyAt = 0; diag.unstick = (diag.unstick || 0) + 1;
-    }
     refreshRotation();
     if (!ws || (ws.readyState !== 0 && ws.readyState !== 1)) connectWS();
     if (wsOpen()) setLive('', '실시간');
