@@ -474,8 +474,8 @@ async function fetchCandles(market){
     var res = await fetch(url, { cache:'no-store' });
     if (res.status === 429) {
       diag.r429++;
-      REST.coolUntil = Date.now() + 30000;
-      REST.minGap = Math.min(40000, REST.minGap + 5000);
+      REST.coolUntil = Date.now() + 12000;
+      REST.minGap = Math.min(22000, REST.minGap + 2000);
       candleMeta[market] = { at: Date.now(), ok:false, err:'rate-limit' };
       queue.push(market);
       return;
@@ -503,7 +503,7 @@ async function fetchCandles(market){
       }
     }
     bars[market] = list;
-    if (REST.minGap > 14000) REST.minGap = Math.max(14000, REST.minGap - 1000);
+    if (REST.minGap > 13000) REST.minGap = Math.max(13000, REST.minGap - 1000);
     candleMeta[market] = { at: Date.now(), ok:true };
     diag.candleOk++;
     diag.lastCandleAt = Date.now();
@@ -588,7 +588,9 @@ function connectWS(){
     diag.lastClose = (ev && ev.code) + ':' + (ev && ev.reason ? String(ev.reason).slice(0, 40) : '');
     diag.closeCount = (diag.closeCount || 0) + 1;
     clearInterval(wsPingTimer);
-    setLive('warn', '재연결 중');
+    setTimeout(function(){
+      if (!ws || ws.readyState !== 1) setLive('warn', '재연결 중');
+    }, 2500);
     wsRetry++;
     diag.wsRetries = wsRetry;
     var delay = Math.min(30000, 1000 * Math.pow(1.8, Math.min(wsRetry, 6)));
