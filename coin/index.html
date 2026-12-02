@@ -544,10 +544,13 @@ async function fetchCandles(market){
     var res = await fetchJSON(url, 12000);
     if (res.status === 429) {
       diag.r429++;
-      REST.coolUntil = Date.now() + 12000;
+      REST.coolUntil = Date.now() + 10000;
       REST.minGap = Math.min(22000, REST.minGap + 2000);
       candleMeta[market] = { at: Date.now(), ok:false, err:'rate-limit' };
-      if (queue.indexOf(market) < 0) queue.push(market);
+      if (!bars[market] || !bars[market].length) {
+        if (queue.indexOf(market) >= 0) queue.splice(queue.indexOf(market), 1);
+        queue.unshift(market);
+      } else if (queue.indexOf(market) < 0) queue.push(market);
       return;
     }
     if (!res.data) {
@@ -849,7 +852,7 @@ function renderList(){
     var sig = signalOf(ind);
     var price = q && isFinite(q.price) ? q.price : null;
     var pos = price ? posOf(it, price) : null;
-    var cmt = commentOf(ind, sig, pos);
+    var cmt = commentOf(ind, sig, it.qty > 0 ? pos : null);
     var cardCls = 'card';
     if (pos && it.qty > 0 && pos.state === 'stop') cardCls += ' hit-stop';
     if (pos && it.qty > 0 && pos.state === 'target') cardCls += ' hit-target';
