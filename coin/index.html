@@ -26,6 +26,8 @@ window.addEventListener('unhandledrejection', function(e){
   --radius:18px; --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.05);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0}
 html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--ink); font-size:15px; line-height:1.45;
@@ -802,9 +804,10 @@ function renderSummary(){
     return;
   }
   var pl = val - buy, pct = buy > 0 ? pl / buy * 100 : 0;
+  var watch = state.items.filter(function(x){ return !(x.qty > 0); }).length;
   $('sumBuy').textContent = fmtKrw(buy) + '원';
   $('sumVal').textContent = fmtKrw(val) + '원';
-  $('sumValSub').innerHTML = '&nbsp;';
+  $('sumValSub').innerHTML = watch ? ('관심 ' + watch) : '&nbsp;';
   $('sumPl').textContent = (pl > 0 ? '+' : '') + fmtKrw(pl) + '원';
   $('sumPl').style.color = pl > 0 ? 'var(--up)' : (pl < 0 ? 'var(--down)' : 'var(--ink)');
   $('sumPlPct').textContent = fmtPct(pct);
