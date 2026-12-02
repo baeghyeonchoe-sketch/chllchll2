@@ -449,18 +449,28 @@ var queue = [];
 
 async function fetchJSON(url, ms){
   var ctrl = new AbortController();
-  var t = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, ms || 12000);
+  var limit = ms || 12000;
+  var hardTimer;
+  var hard = new Promise(function(_, rej){
+    hardTimer = setTimeout(function(){
+      try { ctrl.abort(); } catch (e) {}
+      rej(new Error('hard-timeout'));
+    }, limit);
+  });
+  function work(){
+    return fetch(url, { cache:'no-store', signal: ctrl.signal }).then(function(res){
+      var status = res.status;
+      if (!res.ok) return { status: status, data: null };
+      return res.text().then(function(txt){ return { status: status, data: JSON.parse(txt) }; });
+    });
+  }
   try {
-    var res = await fetch(url, { cache:'no-store', signal: ctrl.signal });
-    var status = res.status;
-    if (!res.ok) return { status: status, data: null };
-    var text = await res.text();
-    return { status: status, data: JSON.parse(text) };
+    return await Promise.race([work(), hard]);
   } catch (e) {
     REST.timeouts++;
-    return { status: 0, data: null, err: String((e && e.name) || 'err') };
+    return { status: 0, data: null, err: String((e && (e.name || e.message)) || 'err') };
   } finally {
-    clearTimeout(t);
+    clearTimeout(hardTimer);
   }
 }
 function wsOpen(){ return !!(ws && ws.readyState === 1); }
@@ -478,9 +488,12 @@ async function pump(){
   try {
     while (true) {
       var needTicker = !wsOpen() && (Date.now() - REST.lastTickerAt >= 13000);
+      REST.iter = (REST.iter || 0) + 1;
+      REST.phase = 'loop';
       if (!queue.length && !needTicker) break;
       var wait = Math.max(0, REST.lastAt + REST.minGap - Date.now(), REST.coolUntil - Date.now());
-      if (wait > 0) { await sleep(Math.min(wait, 1200)); continue; }
+      if (wait > 0) { REST.phase = 'gate'; await sleep(Math.min(wait, 1200)); continue; }
+      REST.phase = 'send';
       var doTicker = needTicker && (REST.lastKind !== 'ticker' || !queue.length);
       if (doTicker) {
         REST.lastAt = Date.now(); REST.lastTickerAt = REST.lastAt; REST.lastKind = 'ticker';
@@ -1100,6 +1113,9 @@ function boot(){
 
   // 10초 자동 새로고침
   setInterval(function(){
+    if (REST.busy && REST.busyAt && Date.now() - REST.busyAt > 90000) {
+      REST.busy = false; REST.busyAt = 0; diag.stuckResets = (diag.stuckResets || 0) + 1;
+    }
     refreshRotation();
     if (!ws || (ws.readyState !== 0 && ws.readyState !== 1)) connectWS();
     if (wsOpen()) setLive('', '실시간');
@@ -1120,7 +1136,7 @@ function boot(){
     return {
       ws: diag.ws, wsRetries: diag.wsRetries, closeCount: diag.closeCount || 0, lastClose: diag.lastClose || '', fallback: diag.fallback,
       candleOk: diag.candleOk, candleErr: diag.candleErr, tickOk: diag.tickOk || 0, tickErr: diag.tickErr || 0, r429: diag.r429,
-      minGap: REST.minGap, queue: queue.length, busy: REST.busy, busyFor: REST.busyAt ? Date.now()-REST.busyAt : 0, timeouts: REST.timeouts, unstick: diag.unstick || 0,
+      minGap: REST.minGap, queue: queue.length, busy: REST.busy, busyFor: REST.busyAt ? Date.now()-REST.busyAt : 0, phase: REST.phase || '', iter: REST.iter || 0, timeouts: REST.timeouts, stuckResets: diag.stuckResets || 0, tickOk: diag.tickOk || 0,
       quoteMarkets: Object.keys(quotes),
       btc: quotes[BTC] ? quotes[BTC].price : null,
       items: state.items.map(function(i){
