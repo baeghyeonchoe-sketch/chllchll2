@@ -447,14 +447,21 @@ function commentOf(ind, sig, pos){
 var REST = { lastAt:0, minGap:16000, coolUntil:0, busy:false, busyAt:0, timeouts:0, lastTickerAt:0, lastKind:'' };
 var queue = [];
 
-function fetchT(url, ms){
+async function fetchJSON(url, ms){
   var ctrl = new AbortController();
   var t = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, ms || 12000);
-  return fetch(url, { cache:'no-store', signal: ctrl.signal }).then(function(r){
-    clearTimeout(t); return r;
-  }, function(e){
-    clearTimeout(t); REST.timeouts++; throw e;
-  });
+  try {
+    var res = await fetch(url, { cache:'no-store', signal: ctrl.signal });
+    var status = res.status;
+    if (!res.ok) return { status: status, data: null };
+    var text = await res.text();
+    return { status: status, data: JSON.parse(text) };
+  } catch (e) {
+    REST.timeouts++;
+    return { status: 0, data: null, err: String((e && e.name) || 'err') };
+  } finally {
+    clearTimeout(t);
+  }
 }
 function wsOpen(){ return !!(ws && ws.readyState === 1); }
 
@@ -493,14 +500,14 @@ async function pump(){
 }
 async function fetchTickerRest(){
   try {
-    var res = await fetchT('https://api.upbit.com/v1/ticker?markets=' + wsMarkets().join(','), 15000);
+    var res = await fetchJSON('https://api.upbit.com/v1/ticker?markets=' + wsMarkets().join(','), 15000);
     if (res.status === 429) {
       diag.r429++; REST.coolUntil = Date.now() + 12000;
       REST.minGap = Math.min(22000, REST.minGap + 2000);
       return;
     }
-    if (!res.ok) { diag.tickErr = (diag.tickErr || 0) + 1; return; }
-    var arr = await res.json();
+    if (!res.data) { diag.tickErr = (diag.tickErr || 0) + 1; return; }
+    var arr = res.data;
     if (!Array.isArray(arr)) return;
     arr.forEach(function(j){
       quotes[j.market] = {
@@ -519,7 +526,7 @@ async function fetchTickerRest(){
 async function fetchCandles(market){
   var url = 'https://api.upbit.com/v1/candles/minutes/60?market=' + encodeURIComponent(market) + '&count=60';
   try {
-    var res = await fetchT(url, 12000);
+    var res = await fetchJSON(url, 12000);
     if (res.status === 429) {
       diag.r429++;
       REST.coolUntil = Date.now() + 12000;
@@ -528,12 +535,12 @@ async function fetchCandles(market){
       if (queue.indexOf(market) < 0) queue.push(market);
       return;
     }
-    if (!res.ok) {
+    if (!res.data) {
       diag.candleErr++;
-      candleMeta[market] = { at: Date.now(), ok:false, err:'http-' + res.status };
+      candleMeta[market] = { at: Date.now(), ok:false, err: res.status ? 'http-' + res.status : 'net' };
       return;
     }
-    var arr = await res.json();
+    var arr = res.data;
     if (!Array.isArray(arr) || !arr.length) {
       candleMeta[market] = { at: Date.now(), ok:false, err:'empty' };
       return;
