@@ -294,6 +294,7 @@ var DEFAULT_ITEMS = [
 
 /* ── state ───────────────────────────────────────────── */
 var state = { items: [] };
+var bootAt = Date.now();
 var quotes = {};          // market -> {price, change, changeRate, acc24h, high, low}
 var bars = {};            // market -> [ {t,o,h,l,c} ] oldest→newest
 var candleMeta = {};      // market -> {at, ok, err}
@@ -439,8 +440,13 @@ function commentOf(ind, sig, pos){
   return parts.join(' ');
 }
 
-/* ── REST scheduler (업비트 origin-rate-limit 대응) ───── */
-var REST = { lastAt: 0, minGap: 18000, coolUntil: 0, busy: false, busyAt: 0, timeouts: 0 };
+/* ── REST 스케줄러 ───────────────────────────────────────
+   업비트는 브라우저 Origin 요청을 분당 6회 수준으로 제한한다.
+   그래서 시세는 WebSocket 우선, REST는 (1) WS가 끊겼을 때 시세 폴백,
+   (2) 1시간봉 지표 보정 두 가지로만, 요청 간 최소 간격을 두고 쓴다. */
+var REST = { lastAt:0, minGap:16000, coolUntil:0, busy:false, busyAt:0, timeouts:0, lastTickerAt:0, lastKind:'' };
+var queue = [];
+
 function fetchT(url, ms){
   var ctrl = new AbortController();
   var t = setTimeout(function(){ try { ctrl.abort(); } catch (e) {} }, ms || 12000);
@@ -450,10 +456,11 @@ function fetchT(url, ms){
     clearTimeout(t); REST.timeouts++; throw e;
   });
 }
-var queue = [];
+function wsOpen(){ return !!(ws && ws.readyState === 1); }
+
 function enqueue(market, force){
   if (!market) return;
-  if (!force && queue.indexOf(market) >= 0) return;
+  if (force && queue.indexOf(market) >= 0) queue.splice(queue.indexOf(market), 1);
   if (queue.indexOf(market) < 0) queue.push(market);
   pump();
 }
@@ -462,20 +469,51 @@ async function pump(){
   REST.busy = true;
   REST.busyAt = Date.now();
   try {
-    while (queue.length) {
-      var now = Date.now();
-      var wait = Math.max(0, REST.lastAt + REST.minGap - now, REST.coolUntil - now);
-      if (wait > 0) await sleep(Math.min(wait, 1500));
-      if (Date.now() < Math.max(REST.lastAt + REST.minGap, REST.coolUntil)) continue;
-      var market = queue.shift();
-      REST.lastAt = Date.now();
-      diag.queue = queue.length;
-      await fetchCandles(market);
+    while (true) {
+      var needTicker = !wsOpen() && (Date.now() - REST.lastTickerAt >= 13000);
+      if (!queue.length && !needTicker) break;
+      var wait = Math.max(0, REST.lastAt + REST.minGap - Date.now(), REST.coolUntil - Date.now());
+      if (wait > 0) { await sleep(Math.min(wait, 1200)); continue; }
+      var doTicker = needTicker && (REST.lastKind !== 'ticker' || !queue.length);
+      if (doTicker) {
+        REST.lastAt = Date.now(); REST.lastTickerAt = REST.lastAt; REST.lastKind = 'ticker';
+        await fetchTickerRest();
+      } else if (queue.length) {
+        var market = queue.shift();
+        REST.lastAt = Date.now(); REST.lastKind = 'candle';
+        diag.queue = queue.length;
+        await fetchCandles(market);
+      } else break;
     }
   } catch (e) {
     diag.pumpErr = String(e && e.message || e);
   } finally {
     REST.busy = false;
+  }
+}
+async function fetchTickerRest(){
+  try {
+    var res = await fetchT('https://api.upbit.com/v1/ticker?markets=' + wsMarkets().join(','), 15000);
+    if (res.status === 429) {
+      diag.r429++; REST.coolUntil = Date.now() + 12000;
+      REST.minGap = Math.min(22000, REST.minGap + 2000);
+      return;
+    }
+    if (!res.ok) { diag.tickErr = (diag.tickErr || 0) + 1; return; }
+    var arr = await res.json();
+    if (!Array.isArray(arr)) return;
+    arr.forEach(function(j){
+      quotes[j.market] = {
+        price: +j.trade_price, change: j.change, rate: +j.signed_change_rate * 100,
+        prevClose: +j.prev_closing_price, acc24h: +j.acc_trade_price_24h,
+        high: +j.high_price, low: +j.low_price, ts: j.trade_timestamp
+      };
+      applyBarTick(j.market, +j.trade_price);
+    });
+    diag.tickOk = (diag.tickOk || 0) + 1;
+    scheduleRender();
+  } catch (e) {
+    diag.tickErr = (diag.tickErr || 0) + 1;
   }
 }
 async function fetchCandles(market){
@@ -487,7 +525,7 @@ async function fetchCandles(market){
       REST.coolUntil = Date.now() + 12000;
       REST.minGap = Math.min(22000, REST.minGap + 2000);
       candleMeta[market] = { at: Date.now(), ok:false, err:'rate-limit' };
-      queue.push(market);
+      if (queue.indexOf(market) < 0) queue.push(market);
       return;
     }
     if (!res.ok) {
@@ -503,7 +541,6 @@ async function fetchCandles(market){
     var list = arr.slice().reverse().map(function(c){
       return { t:c.candle_date_time_utc, o:+c.opening_price, h:+c.high_price, l:+c.low_price, c:+c.trade_price };
     });
-    // 로컬에서 만들던 현재 봉의 값이 더 최신이면 유지
     var old = bars[market];
     if (old && old.length && list.length) {
       var lastNew = list[list.length-1], lastOld = old[old.length-1];
@@ -537,10 +574,11 @@ function refreshRotation(){
     if (queue.indexOf(m) >= 0) return;
     var meta = candleMeta[m];
     if (!meta) { enqueue(m); return; }
-    if (!meta.ok) { if (Date.now() - (meta.at || 0) > 20000) enqueue(m); return; }
+    if (!meta.ok) { if (Date.now() - (meta.at || 0) > 15000) enqueue(m); return; }
     if (Date.now() - meta.at > 240000) enqueue(m);   // 지표는 4분마다 REST 보정, 그 사이는 실시간 봉으로 갱신
   });
   diag.queue = queue.length;
+  pump();
 }
 
 /* ── WebSocket 실시간 시세 ───────────────────────────── */
@@ -609,6 +647,21 @@ function connectWS(){
     if (wsRetry >= 3) startFallback();
   };
 }
+function applyBarTick(market, price){
+  // 현재 1시간봉을 실시간 시세로 이어붙임
+  var b = bars[market];
+  if (!b || !b.length || !isFinite(price)) return;
+  var hourKey = new Date().toISOString().slice(0, 13) + ':00:00';
+  var last = b[b.length - 1];
+  if (last.t === hourKey) {
+    last.c = price;
+    if (price > last.h) last.h = price;
+    if (price < last.l) last.l = price;
+  } else if (last.t < hourKey) {
+    b.push({ t: hourKey, o: last.c, h: price, l: price, c: price });
+    if (b.length > 240) b.shift();
+  }
+}
 function applyTicker(j){
   var price = +j.trade_price;
   quotes[j.code] = {
@@ -621,20 +674,7 @@ function applyTicker(j){
     low: +j.low_price,
     ts: j.trade_timestamp || Date.now()
   };
-  // 현재 1시간봉을 실시간으로 이어붙임
-  var b = bars[j.code];
-  if (b && b.length) {
-    var hourKey = new Date().toISOString().slice(0, 13) + ':00:00';
-    var last = b[b.length - 1];
-    if (last.t === hourKey) {
-      last.c = price;
-      if (price > last.h) last.h = price;
-      if (price < last.l) last.l = price;
-    } else if (last.t < hourKey) {
-      b.push({ t: hourKey, o: last.c, h: price, l: price, c: price });
-      if (b.length > 240) b.shift();
-    }
-  }
+  applyBarTick(j.code, price);
   scheduleRender();
 }
 function resubscribe(){
@@ -647,32 +687,8 @@ function resubscribe(){
   }
 }
 
-/* WS가 계속 실패할 때만 쓰는 REST 폴백 (요청 예산 공유) */
-function startFallback(){
-  if (fallbackTimer) return;
-  diag.fallback = true;
-  setLive('warn', '지연 시세');
-  fallbackTimer = setInterval(async function(){
-    if (ws && ws.readyState === 1) { stopFallback(); return; }
-    if (Date.now() < Math.max(REST.lastAt + REST.minGap, REST.coolUntil)) return;
-    REST.lastAt = Date.now();
-    try {
-      var res = await fetchT('https://api.upbit.com/v1/ticker?markets=' + wsMarkets().join(','), 15000);
-      if (res.status === 429) { diag.r429++; REST.coolUntil = Date.now() + 20000; return; }
-      if (!res.ok) return;
-      var arr = await res.json();
-      arr.forEach(function(j){
-        var price = +j.trade_price;
-        quotes[j.market] = { price:price, change:j.change, rate:+j.signed_change_rate*100,
-          prevClose:+j.prev_closing_price, acc24h:+j.acc_trade_price_24h, high:+j.high_price, low:+j.low_price, ts:j.trade_timestamp };
-      });
-      scheduleRender();
-    } catch (e) {}
-  }, 20000);
-}
-function stopFallback(){
-  if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; diag.fallback = false; }
-}
+function startFallback(){ diag.fallback = true; }
+function stopFallback(){ diag.fallback = false; }
 
 /* ── render ──────────────────────────────────────────── */
 var renderQueued = false, lastRender = 0;
@@ -850,8 +866,14 @@ function renderList(){
         html += '<div class="ind loading"><span class="spin"></span>' + note + '</div>';
       }
     } else {
-      html += '<div class="c-price"><span class="p num" style="color:var(--ink3)">시세 없음</span></div>';
-      html += '<div class="c-cmt">심볼을 확인해 주세요 (' + esc(it.market) + ')</div>';
+      var waited = Date.now() - (bootAt || Date.now());
+      if (waited < 25000) {
+        html += '<div class="c-price"><span class="p num" style="color:var(--ink3)">시세 불러오는 중</span></div>';
+        html += '<div class="ind loading"><span class="spin"></span>업비트 시세 연결 중…</div>';
+      } else {
+        html += '<div class="c-price"><span class="p num" style="color:var(--ink3)">시세 없음</span></div>';
+        html += '<div class="c-cmt">심볼을 확인해 주세요 (' + esc(it.market) + ')</div>';
+      }
     }
     html += '</div>';
   });
@@ -1076,6 +1098,9 @@ function boot(){
     }
     refreshRotation();
     if (!ws || (ws.readyState !== 0 && ws.readyState !== 1)) connectWS();
+    if (wsOpen()) setLive('', '실시간');
+    else if (ws && ws.readyState === 0) setLive('warn', '연결 중');
+    else setLive('warn', '지연 시세');
     render();
   }, 10000);
 
@@ -1090,7 +1115,7 @@ function boot(){
   window.__diag = function(){
     return {
       ws: diag.ws, wsRetries: diag.wsRetries, closeCount: diag.closeCount || 0, lastClose: diag.lastClose || '', fallback: diag.fallback,
-      candleOk: diag.candleOk, candleErr: diag.candleErr, r429: diag.r429,
+      candleOk: diag.candleOk, candleErr: diag.candleErr, tickOk: diag.tickOk || 0, tickErr: diag.tickErr || 0, r429: diag.r429,
       minGap: REST.minGap, queue: queue.length, busy: REST.busy, busyFor: REST.busyAt ? Date.now()-REST.busyAt : 0, timeouts: REST.timeouts, unstick: diag.unstick || 0,
       quoteMarkets: Object.keys(quotes),
       btc: quotes[BTC] ? quotes[BTC].price : null,
