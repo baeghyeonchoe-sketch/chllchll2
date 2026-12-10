@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F3EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1013" media="(prefers-color-scheme: dark)">
+<title>꼬꼬 공장 길찾기</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#F3EFE6; --bg-2:#EAE5D9;
+    --card:#FFFFFF; --card-2:#FBF8F1;
+    --ink:#15181D; --ink-2:#4F5761; --ink-3:#7C858F;
+    --line:#E2DACB; --line-2:#EFE9DD;
+    --field:#F7F4EC;
+    --amber:#F5A300; --amber-ink:#7A4E00; --amber-soft:#FFF1D0;
+    --go:#0B7A56; --go-ink:#043E2B; --go-soft:#DCF3E8;
+    --stop:#C9382A; --stop-soft:#FCE6E2;
+    --blue:#0E63A8;
+    --shadow:0 10px 26px -16px rgba(35,29,18,.55);
+    --shadow-lift:0 20px 50px -24px rgba(20,16,10,.6);
+    --dial:#FFFDF7; --dial-line:#E4DBC8;
+    --needle:#E8402A;
+    --pin-car:#0E63A8; --pin-gate:#0B7A56; --pin-work:#C97A00; --pin-toilet:#6B4FD8; --pin-etc:#8A5A2B;
+    --disp:"Do Hyeon","Jua","Pretendard",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0E1013; --bg-2:#14171C;
+      --card:#1A1E24; --card-2:#20252C;
+      --ink:#F3F4F6; --ink-2:#B5BCC6; --ink-3:#89919C;
+      --line:#2C323A; --line-2:#252A31;
+      --field:#21262D;
+      --amber:#FFB61E; --amber-ink:#FFD68A; --amber-soft:#33280F;
+      --go:#2FD39B; --go-ink:#04281C; --go-soft:#123028;
+      --stop:#FF7A66; --stop-soft:#3A1D19;
+      --blue:#6DBEF6;
+      --shadow:0 10px 26px -18px rgba(0,0,0,.85);
+      --shadow-lift:0 24px 60px -26px rgba(0,0,0,.9);
+      --dial:#151A20; --dial-line:#2B323B;
+      --needle:#FF6A4D;
+      --pin-car:#6DBEF6; --pin-gate:#2FD39B; --pin-work:#FFB61E; --pin-toilet:#B49BFF; --pin-etc:#D8A46A;
+    }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+    font-size:16px; line-height:1.45; color:var(--ink);
+    background:
+      radial-gradient(900px 420px at 50% -10%, rgba(245,163,0,.16), transparent 70%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 120%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:calc(34px + env(safe-area-inset-bottom));
+  }
+  body.lock{overflow:hidden}
+  h1,h2,h3,p{margin:0}
+  button{font:inherit; color:inherit; cursor:pointer; background:none; border:0; padding:0}
+  input,textarea{font:inherit; color:inherit}
+  a{color:inherit}
+  img{max-width:100%}
+
+  .wrap{max-width:1080px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 14px 0}
+
+  /* ---------- 헤더 ---------- */
+  .hero{
+    position:relative; overflow:hidden;
+    display:flex; align-items:center; gap:12px;
+    padding:14px 16px; margin-bottom:14px;
+    border-radius:26px;
+    background:linear-gradient(135deg,#2A2F38 0%,#191D24 52%,#23282F 100%);
+    border:1px solid rgba(255,255,255,.09);
+    box-shadow:var(--shadow-lift);
+    color:#F7F5EF;
+  }
+  .hero::after{
+    content:""; position:absolute; inset:auto -30% -70% auto; width:70%; height:180%;
+    background:radial-gradient(circle at 50% 50%, rgba(245,163,0,.32), transparent 62%);
+    pointer-events:none;
+  }
+  .hero .hatch{
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(135deg, rgba(245,163,0,.14) 0 12px, transparent 12px 26px);
+    opacity:.35 !important; pointer-events:none;
+    mask-image:linear-gradient(120deg, #000 0 34%, transparent 66%);
+  }
+  .mascot{width:78px; height:78px; flex:0 0 78px; position:relative; z-index:1}
+  .mascot svg{width:100%; height:100%; display:block; overflow:visible}
+  .hero-txt{position:relative; z-index:1; min-width:0}
+  .hero-txt .kick{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    color:#0F1216; background:var(--amber); border-radius:999px; padding:3px 9px 3px 7px;
+  }
+  .hero-txt h1{font-size:23px; line-height:1.2; margin:7px 0 4px; letter-spacing:-.02em; font-weight:800}
+  .hero-txt p{font-size:13.5px; color:#C4C9D1; line-height:1.35}
+  .hero-txt b{color:var(--amber)}
+
+  /* ---------- 공통 카드 ---------- */
+  .card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:22px; padding:14px; box-shadow:var(--shadow);
+  }
+  .sec-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:20px 4px 9px}
+  .sec-head h2{font-size:17px; font-weight:800; letter-spacing:-.01em; display:flex; align-items:center; gap:7px}
+  .sec-head span{font-size:12.5px; color:var(--ink-3); font-weight:600; text-align:right}
+  .grid{display:grid; gap:13px; grid-template-columns:minmax(0,1fr)}
+  .col{min-width:0}
+  @media (min-width:900px){
+    .grid{grid-template-columns:1.02fr .98fr; align-items:start; gap:22px}
+    .col > .sec-head:first-child{margin-top:2px}
+    .wrap{padding-left:20px; padding-right:20px}
+    .hero{padding:20px 22px}
+    .hero-txt h1{font-size:28px}
+    .mascot{width:96px; height:96px; flex-basis:96px}
+  }
+
+  /* ---------- 내 위치 ---------- */
+  .loc{display:flex; flex-direction:column; gap:10px}
+  .loc-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .loc-top b{font-size:15.5px}
+  .loc-line{font-size:13.5px; color:var(--ink-2); line-height:1.45}
+  .loc-line b{color:var(--ink)}
+  .linkish{
+    text-align:left; font-size:12.5px; font-weight:800; color:var(--blue);
+    padding:2px 0 0; text-decoration:underline; text-underline-offset:3px; align-self:flex-start;
+  }
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-height:44px; padding:10px 14px; border-radius:14px;
+    background:var(--field); border:1px solid var(--line);
+    font-size:14.5px; font-weight:700; color:var(--ink);
+    transition:transform .08s ease, filter .15s ease;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn-amber{background:var(--amber); border-color:transparent; color:#191100}
+  .btn-go{background:var(--go); border-color:transparent; color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-go{color:var(--go-ink)} }
+  .btn:disabled{opacity:.55}
+  .btn-sm{min-height:36px; padding:7px 11px; border-radius:11px; font-size:13px}
+  .spin{display:inline-block; width:14px; height:14px; border-radius:50%;
+    border:2px solid currentColor; border-right-color:transparent; animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---------- GPS 없이 ---------- */
+  .fb{margin-top:2px; padding-top:11px; border-top:1px dashed var(--line)}
+  .fb-head{font-size:14.5px; font-weight:850; display:flex; align-items:center; gap:6px}
+  .fb-sub{font-size:12.5px; color:var(--ink-3); margin:4px 0 9px; line-height:1.45}
+  .fb-why{
+    font-size:12.5px; line-height:1.45; color:var(--amber-ink); background:var(--amber-soft);
+    border:1px solid rgba(245,163,0,.35); border-radius:12px; padding:8px 10px; margin:0 0 9px;
+  }
+  .fb-row{
+    display:flex; gap:10px; align-items:center; width:100%; text-align:left;
+    padding:11px 12px; border-radius:16px; background:var(--field);
+    border:1px solid var(--line); margin-bottom:7px;
+  }
+  .fb-row:last-child{margin-bottom:0}
+  .fb-row:active{transform:scale(.99)}
+  .fb-row .e{font-size:20px; flex:0 0 auto; line-height:1}
+  .fb-row .t{flex:1; min-width:0}
+  .fb-row b{display:block; font-size:14px; font-weight:800; letter-spacing:-.01em}
+  .fb-row small{display:block; font-size:11.5px; color:var(--ink-3); margin-top:2px; line-height:1.35}
+  .fb-row .arw{font-size:18px; font-weight:800; color:var(--ink-3)}
+
+  /* ---------- 빠른 저장 타일 ---------- */
+  .quick{display:grid; grid-template-columns:repeat(3,1fr); gap:9px}
+  .tile{
+    position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between;
+    gap:6px; min-height:112px; padding:13px 12px 12px;
+    border-radius:20px; text-align:left;
+    background:linear-gradient(160deg, var(--card-2), var(--card));
+    border:1.5px solid var(--line);
+    box-shadow:var(--shadow);
+    transition:transform .08s ease, border-color .15s ease;
+  }
+  .tile:active{transform:scale(.975)}
+  .tile .emo{font-size:29px; line-height:1}
+  .tile .nm{font-size:15px; font-weight:800; letter-spacing:-.01em; line-height:1.2; word-break:keep-all}
+  .tile .st{font-size:11.5px; font-weight:700; color:var(--ink-3); display:flex; align-items:center; gap:4px; white-space:nowrap; max-width:100%}
+  .tile .st span{overflow:hidden; text-overflow:ellipsis}
+  .tile.has{border-color:rgba(11,122,86,.5); background:linear-gradient(160deg, var(--go-soft), var(--card))}
+  .tile.has .st{color:var(--go)}
+  .tile.busy .st{color:var(--amber)}
+  .tile .dot{width:7px; height:7px; border-radius:50%; background:currentColor}
+  @media (min-width:520px){ .tile{min-height:124px} .tile .nm{font-size:16.5px} .tile .emo{font-size:32px} }
+  @media (max-width:372px){
+    .tile{min-height:104px; padding:11px 10px 10px; border-radius:17px}
+    .tile .emo{font-size:25px}
+    .tile .nm{font-size:13.5px}
+    .tile .st{font-size:10.5px}
+    .wrap{padding-left:11px; padding-right:11px}
+  }
+  @media (min-width:700px) and (max-width:899px){ .wrap{max-width:690px} }
+  .quick-note{font-size:12.5px; color:var(--ink-3); margin:9px 4px 0; line-height:1.45}
+
+  /* ---------- 핀 카드 ---------- */
+  .pins{display:flex; flex-direction:column; gap:10px; margin-top:11px}
+  .pin{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:13px 13px 12px; box-shadow:var(--shadow);
+  }
+  .pin-h{display:flex; align-items:flex-start; gap:10px}
+  .pin-ico{
+    flex:0 0 42px; width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+    font-size:21px; background:var(--field); border:1px solid var(--line-2);
+  }
+  .pin-h .t{min-width:0; flex:1}
+  .pin-h b{display:block; font-size:16px; font-weight:800; letter-spacing:-.01em; line-height:1.25}
+  .pin-h small{display:block; font-size:12px; color:var(--ink-3); margin-top:3px; line-height:1.35}
+  .pin-dist{
+    flex:0 0 auto; font-size:14px; font-weight:800; color:var(--blue);
+    background:rgba(14,99,168,.09); border-radius:10px; padding:5px 8px; margin-left:auto;
+  }
+  @media (prefers-color-scheme: dark){ .pin-dist{background:rgba(109,190,246,.14)} }
+  .pin-a{display:grid; grid-template-columns:1fr 1fr 46px; gap:7px; margin-top:11px}
+  .pin-a .go{grid-column:1 / -1; min-height:50px; font-size:15.5px}
+  .pin-a .map{
+    min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:5px;
+    border-radius:14px; border:1px solid var(--line); background:var(--field);
+    font-size:13.5px; font-weight:700; text-decoration:none; color:var(--ink-2);
+  }
+  .pin-a .more{min-height:46px; border-radius:14px; border:1px solid var(--line); background:var(--field); font-size:17px; color:var(--ink-2)}
+  .pin-more{display:flex; gap:7px; margin-top:8px; padding-top:9px; border-top:1px dashed var(--line)}
+  .pin-more button{flex:1; min-height:38px; border-radius:11px; background:var(--field); border:1px solid var(--line); font-size:13px; font-weight:700}
+  .pin-more button.danger{color:var(--stop); border-color:rgba(201,56,42,.35); background:var(--stop-soft)}
+  .add-wrap{margin-top:10px}
+  .add-form{display:flex; gap:7px; margin-top:9px; flex-wrap:wrap}
+  .add-form input{
+    flex:1 1 150px; min-width:0; min-height:46px; padding:10px 13px;
+    border-radius:13px; border:1.5px solid var(--line); background:var(--field); font-size:15px;
+  }
+  .add-form input:focus{outline:2px solid var(--amber); outline-offset:1px}
+  .add-form .btn{flex:0 0 auto}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:9px}
+  .chip{
+    padding:7px 11px; border-radius:999px; background:var(--field); border:1px solid var(--line);
+    font-size:12.5px; font-weight:700; color:var(--ink-2);
+  }
+  .chip:active{transform:scale(.97)}
+  .chip.on{background:var(--ink); color:var(--card); border-color:var(--ink)}
+  @media (prefers-color-scheme: dark){ .chip.on{background:var(--ink); color:#12151A} }
+
+  /* ---------- 배치도 ---------- */
+  .map-card{padding:0; overflow:hidden}
+  .map-empty{padding:18px 15px; text-align:center}
+  .map-empty .big{font-size:34px; line-height:1}
+  .map-empty p{font-size:13.5px; color:var(--ink-2); margin:9px 0 12px; line-height:1.45}
+  .map-stage-wrap{
+    padding:10px; text-align:center;
+    background:
+      linear-gradient(var(--line-2) 1px, transparent 1px) 0 0/22px 22px,
+      linear-gradient(90deg, var(--line-2) 1px, transparent 1px) 0 0/22px 22px,
+      var(--field);
+    border-bottom:1px solid var(--line-2);
+  }
+  .map-stage{position:relative; display:inline-block; max-width:100%; line-height:0; vertical-align:top}
+  .map-stage > img{
+    display:block; width:auto; height:auto; max-width:100%; max-height:min(58vh,430px);
+    border-radius:12px; box-shadow:0 8px 20px -12px rgba(0,0,0,.5);
+  }
+  .pin-layer{position:absolute; inset:0; border-radius:12px; cursor:crosshair}
+  .mpin{position:absolute; width:0; height:0; display:block}
+  .mpin .dotw{
+    position:absolute; left:50%; bottom:0; width:26px; height:26px;
+    display:grid; place-items:center;
+    background:var(--pc,#8A5A2B);
+    border:2px solid #fff;
+    border-radius:50% 50% 50% 0;
+    transform:translateX(-50%) rotate(-45deg);
+    box-shadow:0 4px 10px rgba(0,0,0,.4);
+  }
+  .mpin .dotw i{transform:rotate(45deg); font-style:normal; font-size:13px; line-height:1}
+  .mpin .cap{
+    position:absolute; left:50%; bottom:40px; transform:translateX(-50%);
+    max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    background:rgba(14,17,21,.86); color:#fff; font-size:10.5px; font-weight:800;
+    padding:2px 7px; border-radius:999px; opacity:0; transition:opacity .12s ease;
+  }
+  .mpin.sel .cap{opacity:1}
+  .mpin.sel .dotw{box-shadow:0 0 0 3px rgba(245,163,0,.75), 0 4px 10px rgba(0,0,0,.4)}
+  .map-tools{padding:11px 13px 12px}
+  .map-tip{font-size:12.5px; color:var(--ink-2); line-height:1.45}
+  .map-tip b{color:var(--ink)}
+  .pin-chips .chip{display:inline-flex; align-items:center; gap:5px}
+  .pin-chips .chip i{width:9px; height:9px; border-radius:50%; background:var(--pc); display:inline-block; font-style:normal}
+  .mpills{display:flex; gap:6px; flex-wrap:wrap; margin-top:9px}
+  .mpills-h{font-size:11px; font-weight:800; letter-spacing:.03em; color:var(--ink-3); margin-top:11px}
+  .mpill{
+    display:inline-flex; align-items:center; gap:6px; max-width:100%;
+    padding:5px 9px 5px 7px; border-radius:999px; background:var(--card-2);
+    border:1px solid var(--line); font-size:12px; font-weight:700; color:var(--ink-2);
+  }
+  .mpill i{width:9px; height:9px; border-radius:50%; background:var(--pc); font-style:normal; flex:0 0 9px}
+  .mpill span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .pin-editor{
+    margin:0 13px 12px; padding:11px; border-radius:16px;
+    border:1.5px solid rgba(245,163,0,.55); background:var(--amber-soft);
+  }
+  .pe-head{display:flex; align-items:center; gap:7px; margin-bottom:8px}
+  .pe-head i{width:11px; height:11px; border-radius:50%; background:var(--pc,#8A5A2B); font-style:normal; flex:0 0 11px}
+  .pe-head b{flex:1; font-size:13.5px; font-weight:800}
+  .pe-head button{width:30px; height:30px; border-radius:9px; background:var(--card); border:1px solid var(--line); font-size:13px; color:var(--ink-2)}
+  .pin-editor input{
+    display:block; width:100%; min-height:42px; padding:9px 11px; margin-bottom:7px;
+    border-radius:11px; border:1px solid var(--line); background:var(--card); font-size:14px;
+  }
+  .pin-editor input:focus{outline:2px solid var(--amber); outline-offset:1px}
+  .pe-row{display:flex; gap:7px; margin-top:2px}
+  .pe-row .btn{flex:1; min-height:42px; font-size:14px}
+  .pe-row .danger{color:var(--stop); border-color:rgba(201,56,42,.35); background:var(--stop-soft)}
+  .map-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px 11px; border-top:1px solid var(--line-2)}
+  .map-foot small{font-size:12px; color:var(--ink-3)}
+  .map-foot .set{display:flex; gap:6px; flex:0 0 auto}
+
+  /* ---------- 사진 메모 ---------- */
+  .shoot{
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+    min-height:58px; padding:11px 13px; border-radius:18px; color:#FFF6E2;
+    background:linear-gradient(135deg,#2A2F38,#191D24);
+    border:1.5px solid rgba(245,163,0,.45); box-shadow:var(--shadow);
+  }
+  .shoot:active{transform:scale(.99)}
+  .shoot .e{font-size:24px; line-height:1}
+  .shoot .t{flex:1; min-width:0}
+  .shoot b{display:block; font-size:15px; font-weight:800; letter-spacing:-.01em}
+  .shoot small{display:block; font-size:11.5px; color:#C0C6CF; margin-top:2px}
+  .composer{
+    margin-top:11px; padding:11px; border-radius:17px;
+    border:1.5px solid rgba(245,163,0,.55); background:var(--amber-soft);
+  }
+  .cp-photo{position:relative; margin-bottom:9px}
+  .cp-photo img{width:100%; max-height:230px; object-fit:cover; border-radius:12px; display:block; background:var(--card)}
+  .cp-photo button{
+    position:absolute; right:7px; top:7px; padding:5px 9px; border-radius:999px;
+    background:rgba(15,18,22,.8); color:#fff; font-size:11.5px; font-weight:800;
+  }
+  .composer input[type="text"]{
+    display:block; width:100%; min-height:46px; padding:10px 12px;
+    border-radius:12px; border:1.5px solid var(--line); background:var(--card); font-size:15px;
+  }
+  .composer input[type="text"]:focus{outline:2px solid var(--amber); outline-offset:1px}
+  .composer .chips{margin-top:8px}
+  .composer .chip{background:var(--card)}
+
+  .memos{display:flex; flex-direction:column; gap:9px; margin-top:11px}
+  .memo{
+    display:flex; gap:10px; align-items:flex-start;
+    background:var(--card-2); border:1px solid var(--line-2); border-radius:16px; padding:11px 12px;
+  }
+  .memo.done{opacity:.62}
+  .memo .ck{
+    flex:0 0 28px; width:28px; height:28px; border-radius:9px; margin-top:1px;
+    border:2px solid var(--line); background:var(--card); display:grid; place-items:center;
+    font-size:15px; color:transparent; font-weight:800;
+  }
+  .memo.done .ck{background:var(--go); border-color:var(--go); color:#fff}
+  .memo .body{flex:1; min-width:0}
+  .memo .tx{font-size:14.5px; font-weight:600; line-height:1.4; word-break:keep-all; overflow-wrap:anywhere}
+  .memo.done .tx{text-decoration:line-through; color:var(--ink-3)}
+  .memo .mt{font-size:11.5px; color:var(--ink-3); margin-top:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .memo .mt button{font-size:11.5px; font-weight:800; color:var(--blue)}
+  .memo .mt button.del{color:var(--stop)}
+  .memo .tag{font-size:10.5px; font-weight:800; color:var(--amber-ink); background:var(--amber-soft); border:1px solid rgba(245,163,0,.35); border-radius:999px; padding:1px 6px}
+  .memo .thumb{width:76px; height:76px; border-radius:12px; object-fit:cover; flex:0 0 76px; border:1px solid var(--line); background:var(--field)}
+  .memo .photo-btn{
+    margin-top:6px; font-size:12px; font-weight:700; color:var(--ink-3);
+    border:1px dashed var(--line); border-radius:10px; padding:4px 8px;
+  }
+
+  /* ---------- 발자국 ---------- */
+  .route{display:flex; flex-direction:column; gap:10px}
+  .start-row{display:flex; align-items:center; gap:8px; font-size:13px}
+  .start-row .lbl{font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+  .start-row b{font-size:14.5px; font-weight:800; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .start-row button{font-size:12px; font-weight:800; color:var(--blue); text-decoration:underline; text-underline-offset:3px; flex:0 0 auto}
+  .start-edit{
+    padding:10px; border-radius:14px; background:var(--card-2); border:1px solid var(--line-2);
+  }
+  .start-edit .add-form{margin-top:0}
+  .start-edit .btn{min-height:42px}
+
+  .pad{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .padbtn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    min-height:56px; border-radius:17px; font-size:14.5px; font-weight:800; letter-spacing:-.01em;
+    background:linear-gradient(160deg, var(--card-2), var(--card));
+    border:1.5px solid var(--line); box-shadow:var(--shadow);
+    transition:transform .07s ease;
+  }
+  .padbtn:active{transform:scale(.96)}
+  .padbtn .g{font-family:var(--disp); font-size:23px; line-height:1; color:var(--ink-2)}
+  .padbtn.big{grid-column:1/-1; min-height:64px; font-size:16px}
+  .padbtn.big .g{font-size:28px; color:var(--amber)}
+  .padbtn.big{background:linear-gradient(160deg, rgba(245,163,0,.16), var(--card)); border-color:rgba(245,163,0,.5)}
+  .padbtn.pulse{animation:pb .4s ease}
+  @keyframes pb{0%{transform:scale(1)}45%{transform:scale(.94)}100%{transform:scale(1)}}
+
+  .route-bar{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
+  .route-bar b{font-size:13.5px; font-weight:800}
+  .route-bar b span{color:var(--ink-3); font-weight:700; margin-left:4px; font-size:12px}
+  .route-bar button{font-size:12px; font-weight:800; color:var(--ink-3)}
+  .route-bar button:disabled{opacity:.4}
+
+  .steps{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; max-height:260px; overflow:auto; -webkit-overflow-scrolling:touch}
+  .steps li{
+    display:flex; align-items:center; gap:9px; padding:8px 9px;
+    border-radius:12px; background:var(--card-2); border:1px solid var(--line-2);
+    font-size:13.5px; font-weight:700;
+  }
+  .steps .n{
+    flex:0 0 22px; width:22px; height:22px; border-radius:8px; background:var(--field);
+    display:grid; place-items:center; font-size:11px; font-weight:800; color:var(--ink-3);
+  }
+  .steps .g{font-family:var(--disp); font-size:17px; width:20px; text-align:center; color:var(--ink-2); flex:0 0 20px}
+  .steps .t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .steps .tm{font-size:11px; color:var(--ink-3); font-weight:600; flex:0 0 auto}
+  .steps .sdel{font-size:12px; color:var(--ink-3); width:26px; height:26px; border-radius:8px; flex:0 0 26px}
+  .steps li.flip{background:var(--stop-soft); border-color:rgba(201,56,42,.3)}
+  .steps li.flip .g{color:var(--stop)}
+  .steps li.now{outline:2px solid var(--stop); outline-offset:-2px}
+  .steps li.past{opacity:.5}
+  .steps .flip-tag{font-size:10px; font-weight:800; color:var(--stop); border:1px solid currentColor; border-radius:999px; padding:0 5px; flex:0 0 auto}
+  .steps-empty{font-size:12.5px; color:var(--ink-3); line-height:1.45; margin:0}
+
+  .rev{
+    border-radius:20px; border:1.5px solid rgba(201,56,42,.4);
+    background:linear-gradient(180deg, var(--stop-soft), var(--card));
+    padding:13px;
+  }
+  .rev-head{display:flex; align-items:center; justify-content:space-between; font-size:11.5px; font-weight:800; color:var(--stop); letter-spacing:.03em; text-transform:uppercase}
+  .rev-arrow{font-family:var(--disp); font-size:76px; line-height:1; text-align:center; color:var(--ink); margin:2px 0 0}
+  .rev-dir{text-align:center; font-size:24px; font-weight:850; letter-spacing:-.02em; line-height:1.15}
+  .rev-sub{text-align:center; font-size:13px; color:var(--ink-2); margin-top:5px; line-height:1.45; word-break:keep-all}
+  .rev-note{text-align:center; font-size:11.5px; color:var(--ink-3); margin-top:6px}
+  .rev-nav{display:grid; grid-template-columns:1fr 1.25fr; gap:8px; margin-top:12px}
+  .rev-nav button{min-height:52px; border-radius:15px; font-size:15px; font-weight:850; border:1px solid var(--line); background:var(--field)}
+  .rev-nav button.nx{background:var(--go); color:#fff; border-color:transparent}
+  @media (prefers-color-scheme: dark){ .rev-nav button.nx{color:var(--go-ink)} }
+  .rev-foot{margin-top:9px; text-align:center}
+  .rev-foot button{font-size:12.5px; font-weight:800; color:var(--ink-3); text-decoration:underline; text-underline-offset:3px}
+
+  /* ---------- 안내 시트 ---------- */
+  .back{position:fixed; inset:0; background:rgba(8,10,13,.55); backdrop-filter:blur(2px); z-index:40}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:41;
+    max-height:92vh; overflow:auto; -webkit-overflow-scrolling:touch;
+    background:var(--card); border-radius:26px 26px 0 0;
+    border-top:1px solid var(--line);
+    box-shadow:0 -24px 60px rgba(0,0,0,.35);
+    padding:8px 16px calc(18px + env(safe-area-inset-bottom));
+    animation:up .22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(18px); opacity:.6} to{transform:none; opacity:1}}
+  .grab{width:44px; height:4px; border-radius:99px; background:var(--line); margin:2px auto 10px}
+  .sheet-h{display:flex; align-items:center; gap:9px; margin-bottom:6px}
+  .sheet-h .ico{font-size:22px}
+  .sheet-h b{font-size:18px; font-weight:800; letter-spacing:-.01em; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .sheet-h .x{width:40px; height:40px; border-radius:12px; background:var(--field); border:1px solid var(--line); font-size:16px; font-weight:700; color:var(--ink-2)}
+
+  .compass-stage{position:relative; width:min(74vw,272px); aspect-ratio:1; margin:12px auto 6px}
+  .dial{
+    position:absolute; inset:0; border-radius:50%;
+    background:radial-gradient(circle at 50% 42%, var(--dial) 0 62%, var(--card-2) 100%);
+    border:2px solid var(--dial-line);
+    box-shadow:inset 0 0 0 7px var(--card), inset 0 0 34px rgba(0,0,0,.06), var(--shadow);
+    will-change:transform;
+    transition:transform .12s linear;
+  }
+  .rose{position:absolute; inset:0; width:100%; height:100%}
+  .needle{position:absolute; inset:0; will-change:transform; transition:transform .18s ease-out; filter:drop-shadow(0 5px 8px rgba(0,0,0,.22))}
+  .needle svg{width:100%; height:100%; display:block}
+  .fwd{
+    position:absolute; left:50%; top:-13px; transform:translateX(-50%);
+    font-size:10.5px; font-weight:800; letter-spacing:.1em; color:#1A1200;
+    background:var(--amber); border-radius:999px; padding:2px 8px; z-index:2;
+  }
+  .fwd::after{
+    content:""; position:absolute; left:50%; top:100%; transform:translateX(-50%);
+    border:5px solid transparent; border-top-color:var(--amber);
+  }
+  .dist-big{text-align:center; font-size:34px; font-weight:850; letter-spacing:-.03em; line-height:1.1}
+  .dist-sub{text-align:center; font-size:14.5px; font-weight:700; color:var(--ink-2); margin-top:3px}
+  .dist-meta{text-align:center; font-size:12.5px; color:var(--ink-3); margin-top:6px; line-height:1.4}
+  .sheet-note{
+    margin:12px 0 0; padding:10px 12px; border-radius:13px; font-size:12.5px; line-height:1.45;
+    background:var(--amber-soft); color:var(--amber-ink); border:1px solid rgba(245,163,0,.35);
+  }
+  .sheet-row{display:flex; gap:8px; margin-top:12px}
+  .sheet-row .btn{flex:1}
+  .sheet-links{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px}
+  .sheet-links a,.sheet-links button{
+    min-height:48px; display:flex; align-items:center; justify-content:center; gap:6px;
+    border-radius:14px; border:1px solid var(--line); background:var(--field);
+    font-size:14px; font-weight:700; text-decoration:none; color:var(--ink);
+  }
+  .sheet-links .wide{grid-column:1/-1}
+  .sheet-links .goalt{border-color:rgba(245,163,0,.5); background:var(--amber-soft); color:var(--amber-ink)}
+  @media (min-width:900px){
+    .sheet{
+      left:50%; right:auto; bottom:auto; top:50%; transform:translate(-50%,-50%);
+      width:440px; border-radius:26px; border:1px solid var(--line);
+      padding-bottom:20px; animation:none;
+    }
+    .grab{display:none}
+  }
+
+  /* ---------- 사진 크게 보기 ---------- */
+  .viewer{position:fixed; inset:0; z-index:60; background:#08090B; display:flex; flex-direction:column}
+  .viewer-bar{
+    display:flex; align-items:center; gap:8px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+    color:#EDEFF2; background:rgba(10,12,15,.92); border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .viewer-bar b{flex:1; font-size:14.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .viewer-bar button{
+    min-height:38px; padding:6px 12px; border-radius:11px; font-size:13.5px; font-weight:700;
+    background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.14);
+  }
+  .viewer-body{flex:1; overflow:auto; -webkit-overflow-scrolling:touch; display:flex; align-items:center; justify-content:center; padding:6px}
+  .viewer-body img{display:block; width:100%; height:auto; margin:0 auto; border-radius:8px}
+  .viewer-body.zoom{display:block}
+  .viewer-body.zoom img{width:230%; max-width:none; border-radius:0}
+  .viewer-hint{padding:8px 14px calc(12px + env(safe-area-inset-bottom)); text-align:center; font-size:12px; color:#A7ADB6}
+
+  /* ---------- 하단 도움말 ---------- */
+  .ask{
+    display:flex; align-items:center; gap:12px; margin-top:18px;
+    padding:15px 16px; border-radius:20px; text-decoration:none;
+    background:linear-gradient(135deg, var(--go-soft), var(--card));
+    border:1.5px solid rgba(11,122,86,.4); box-shadow:var(--shadow);
+  }
+  .ask .e{font-size:26px; flex:0 0 auto}
+  .ask .t{flex:1; min-width:0}
+  .ask b{display:block; font-size:15.5px; font-weight:800; letter-spacing:-.01em}
+  .ask small{display:block; font-size:12.5px; color:var(--ink-2); margin-top:2px; line-height:1.4}
+  .ask .arw{font-size:18px; color:var(--go); font-weight:800}
+  .foot{margin:16px 6px 0; font-size:11.5px; color:var(--ink-3); line-height:1.6; text-align:center}
+
+  /* ---------- 토스트 / 강조 ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translate(-50%,14px);
+    z-index:80; max-width:min(92vw,420px);
+    background:rgba(18,21,26,.95); color:#fff; font-size:13.5px; font-weight:600; line-height:1.4;
+    padding:11px 15px; border-radius:14px; box-shadow:0 16px 34px -14px rgba(0,0,0,.7);
+    opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  .flash{animation:fl 1.7s ease}
+  @keyframes fl{
+    0%{box-shadow:0 0 0 0 rgba(245,163,0,0)}
+    18%{box-shadow:0 0 0 4px rgba(245,163,0,.55)}
+    100%{box-shadow:0 0 0 0 rgba(245,163,0,0)}
+  }
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hatch"></div>
+    <div class="mascot" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="kkRed" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FF7A63"/><stop offset="1" stop-color="#DA3223"/>
+          </linearGradient>
+          <linearGradient id="hatY" x1="0" y1="0" x2="0.3" y2="1">
+            <stop offset="0" stop-color="#FFE071"/><stop offset="1" stop-color="#EFA517"/>
+          </linearGradient>
+        </defs>
+        <!-- ㄱ 몸통 -->
+        <path d="M14 34 H52 A22 22 0 0 1 74 56 V86" fill="none" stroke="url(#kkRed)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M17 34 H46" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" opacity=".26"/>
+        <!-- 머리 -->
+        <circle cx="74" cy="24" r="18.5" fill="#FFF4CC" stroke="#E7BB4B" stroke-width="2"/>
+        <!-- 안전모 -->
+        <path d="M55.6 21.4 a18.4 18.4 0 0 1 36.8 0 z" fill="url(#hatY)"/>
+        <ellipse cx="74" cy="21.6" rx="22" ry="4.4" fill="#EFA517"/>
+        <ellipse cx="74" cy="20.6" rx="22" ry="3.6" fill="#FFD04A"/>
+        <path d="M74 4.2 V18.4" stroke="#FFF3C9" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>
+        <circle cx="74" cy="13.2" r="3.5" fill="#FFFDF2" stroke="#E0A21C" stroke-width="1.6"/>
+        <!-- 얼굴 -->
+        <circle cx="67.4" cy="29.4" r="3" fill="#3A2C2C"/>
+        <circle cx="80.6" cy="29.4" r="3" fill="#3A2C2C"/>
+        <ellipse cx="61.2" cy="34.4" rx="4.2" ry="2.6" fill="#FFBDB8" opacity=".9"/>
+        <ellipse cx="86.8" cy="34.4" rx="4.2" ry="2.6" fill="#FFBDB8" opacity=".9"/>
+        <path d="M70 36.6 q4 3.6 8 0" fill="none" stroke="#3A2C2C" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="hero-txt">
+      <span class="kick">🏭 공장 안 길잡이</span>
+      <h1>꼬꼬 공장 길찾기</h1>
+      <p>GPS가 안 잡혀도 <b>도면 핀 · 사진 · 발자국</b>으로 찾아가요</p>
+    </div>
+  </header>
+
+  <div class="grid">
+  <div class="col">
+
+  <section class="card loc" id="locCard" aria-label="내 위치">
+    <div class="loc-top">
+      <b>📍 내 위치</b>
+      <button class="btn btn-sm" id="btnLoc">지금 위치 잡기</button>
+    </div>
+    <div class="loc-line" id="locLine">아직 위치를 안 잡았어요. 버튼을 누르면 이 폰의 현재 자리를 확인해요.</div>
+    <button class="linkish" id="btnNoGps" type="button">📴 GPS가 안 잡힐 때는? — 도면·사진·발자국으로 찾기</button>
+
+    <div class="fb" id="gpsFallback" hidden>
+      <div class="fb-head">🧭 GPS 없이 길 찾는 세 가지</div>
+      <p class="fb-sub">공장 안·건물 안에서는 위성이 안 보여요. 아래 방법은 전파가 없어도 그대로 써요.</p>
+      <p class="fb-why" id="fbWhy" hidden></p>
+
+      <button class="fb-row" type="button" data-jump="map">
+        <span class="e">🗺️</span>
+        <span class="t"><b>배치도·사진 위에 핀 콕콕</b><small>도면을 탭해서 내 차·출입구·작업장을 직접 찍어요</small></span>
+        <span class="arw">›</span>
+      </button>
+      <button class="fb-row" type="button" data-jump="photo">
+        <span class="e">📸</span>
+        <span class="t"><b>사진 찍고 한 줄 남기기</b><small>갈림길·기둥 번호를 그 자리에서 기록해요</small></span>
+        <span class="arw">›</span>
+      </button>
+      <button class="fb-row" type="button" data-jump="route">
+        <span class="e">👣</span>
+        <span class="t"><b>발자국으로 왔던 길 되돌아가기</b><small>지나온 길을 눌러두면 거꾸로 안내해요</small></span>
+        <span class="arw">›</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="routeSection">
+    <div class="sec-head">
+      <h2>👣 발자국 길 안내</h2>
+      <span>걸어온 길을 거꾸로</span>
+    </div>
+    <section class="card route" aria-label="발자국 길 안내">
+      <div class="start-row">
+        <span class="lbl">출발지</span>
+        <b id="startName">정문/출입구</b>
+        <button id="btnStartEdit" type="button">바꾸기</button>
+      </div>
+      <div class="start-edit" id="startEdit" hidden>
+        <div class="chips" id="startChips" style="margin-top:0">
+          <button class="chip" type="button" data-start="정문/출입구">🚪 정문</button>
+          <button class="chip" type="button" data-start="내 차">🚗 내 차</button>
+          <button class="chip" type="button" data-start="작업장">🔧 작업장</button>
+        </div>
+        <div class="add-form">
+          <input id="startInput" type="text" maxlength="20" placeholder="직접 입력 (예: 3동 셔터 앞)" enterkeyhint="done" autocomplete="off">
+          <button class="btn btn-sm" id="btnStartSave" type="button">저장</button>
+        </div>
+      </div>
+
+      <div class="pad" id="stepPad">
+        <button class="padbtn big" type="button" data-step="F"><span class="g">↑</span><span>직진</span></button>
+        <button class="padbtn" type="button" data-step="L"><span class="g">↰</span><span>좌회전</span></button>
+        <button class="padbtn" type="button" data-step="R"><span class="g">↱</span><span>우회전</span></button>
+        <button class="padbtn" type="button" data-step="U"><span class="g">⇧</span><span>층 위로</span></button>
+        <button class="padbtn" type="button" data-step="D"><span class="g">⇩</span><span>층 아래로</span></button>
+      </div>
+      <p class="quick-note" style="margin:0">갈림길에서 지나온 방향을 누르면 순서대로 쌓여요. 돌아올 때 거꾸로 알려드려요.</p>
+
+      <div class="route-bar">
+        <b>지나온 길 <span id="stepCount">0걸음</span></b>
+        <span style="display:flex;gap:10px">
+          <button id="btnUndo" type="button">↩ 마지막 지우기</button>
+          <button id="btnClearRoute" type="button">다 지우기</button>
+        </span>
+      </div>
+      <ol class="steps" id="steps"></ol>
+
+      <button class="btn btn-amber" id="btnReverse" type="button" style="min-height:54px;font-size:16px">🔙 왔던 길 되돌아가기</button>
+
+      <div class="rev" id="revPanel" hidden>
+        <div class="rev-head">
+          <span id="revBadge">되돌아가기 안내</span>
+          <span id="revCount">0 / 0</span>
+        </div>
+        <div class="rev-arrow" id="revGlyph">🏁</div>
+        <div class="rev-dir" id="revDir">출발지까지</div>
+        <div class="rev-sub" id="revSub">왔던 방향의 반대로 안내해요.</div>
+        <div class="rev-note" id="revNote"></div>
+        <div class="rev-nav">
+          <button id="revPrev" type="button">← 이전</button>
+          <button id="revNext" type="button" class="nx">다음 →</button>
+        </div>
+        <div class="rev-foot"><button id="revStop" type="button">안내 끝내기</button></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sec-head">
+    <h2>🚩 원터치 핀 저장</h2>
+    <span id="pinCount">0개 저장됨</span>
+  </div>
+
+  <section aria-label="빠른 핀 저장">
+    <div class="quick">
+      <button class="tile" data-bkey="car" id="tile-car" type="button">
+        <span class="emo">🚗</span>
+        <span class="nm">내 차 위치</span>
+        <span class="st"><i class="dot"></i><span>아직 없음</span></span>
+      </button>
+      <button class="tile" data-bkey="gate" id="tile-gate" type="button">
+        <span class="emo">🚪</span>
+        <span class="nm">정문/출입구</span>
+        <span class="st"><i class="dot"></i><span>아직 없음</span></span>
+      </button>
+      <button class="tile" data-bkey="work" id="tile-work" type="button">
+        <span class="emo">🔧</span>
+        <span class="nm">오늘 작업장</span>
+        <span class="st"><i class="dot"></i><span>아직 없음</span></span>
+      </button>
+    </div>
+    <p class="quick-note">버튼을 누르면 지금 서 있는 자리에 핀이 찍혀요. GPS가 안 잡히면 도면에 직접 찍도록 안내할게요.</p>
+  </section>
+
+  <div class="pins" id="pins"></div>
+
+  <div class="add-wrap card" id="addWrap">
+    <div class="loc-top">
+      <b>➕ 다른 곳 저장</b>
+      <span style="font-size:12px;color:var(--ink-3);font-weight:700">화장실·식당·정비실 등</span>
+    </div>
+    <div class="chips" id="nameChips">
+      <button class="chip" data-name="화장실" type="button">🚻 화장실</button>
+      <button class="chip" data-name="식당" type="button">🍚 식당</button>
+      <button class="chip" data-name="정비실" type="button">🛠️ 정비실</button>
+      <button class="chip" data-name="흡연장" type="button">🚬 흡연장</button>
+    </div>
+    <div class="add-form">
+      <input id="customName" type="text" maxlength="20" placeholder="이름 (예: 3동 자재창고)" enterkeyhint="done" autocomplete="off">
+      <button class="btn btn-amber" id="btnAddCustom" type="button">이 자리에 저장</button>
+    </div>
+  </div>
+
+  </div><!-- /col -->
+
+  <div class="col">
+
+    <div id="mapSection">
+      <div class="sec-head">
+        <h2>🗺️ 사내 배치도</h2>
+        <span id="mapState">없음</span>
+      </div>
+      <section class="card map-card" aria-label="사내 배치도">
+        <div id="mapEmpty" class="map-empty">
+          <div class="big">🏭</div>
+          <p>공장 배치도·안내도·위성지도 캡처를 올려두면<br>그 위에 <b>핀을 콕콕</b> 찍어 길을 찾아요.</p>
+          <label class="btn btn-amber" for="mapFile">📷 배치도 사진 올리기</label>
+        </div>
+
+        <div id="mapHas" hidden>
+          <div class="map-stage-wrap">
+            <div class="map-stage" id="mapStage">
+              <img id="mapImg" alt="사내 배치도">
+              <div class="pin-layer" id="pinLayer" role="button" tabindex="0" aria-label="배치도에 핀 찍기"></div>
+            </div>
+          </div>
+          <div class="map-tools">
+            <div class="map-tip">👆 <b>도면을 탭</b>하면 핀이 찍혀요. 먼저 찍을 핀 종류를 고르세요.</div>
+            <div class="chips pin-chips" id="pinTypes"></div>
+            <div class="mpills-h" id="mapPinsHead" hidden>찍어둔 핀 · 탭하면 이름·메모 수정</div>
+            <div class="mpills" id="mapPins"></div>
+          </div>
+          <div class="pin-editor" id="pinEditor" hidden>
+            <div class="pe-head">
+              <i id="peDot"></i>
+              <b id="peTitle">핀</b>
+              <button id="peClose" type="button" aria-label="닫기">✕</button>
+            </div>
+            <input id="peName" type="text" maxlength="18" placeholder="이름 (예: 내 차)" enterkeyhint="done" autocomplete="off">
+            <input id="peNote" type="text" maxlength="40" placeholder="메모 (예: 3번 기둥 옆)" enterkeyhint="done" autocomplete="off">
+            <div class="pe-row">
+              <button class="btn btn-go" id="peSave" type="button">저장</button>
+              <button class="btn danger" id="peDel" type="button">핀 지우기</button>
+            </div>
+          </div>
+          <div class="map-foot">
+            <small id="mapMeta">—</small>
+            <span class="set">
+              <button class="btn btn-sm" id="mapFull" type="button">🔍 크게 보기</button>
+              <label class="btn btn-sm" for="mapFile">바꾸기</label>
+              <button class="btn btn-sm" id="mapDel" type="button" style="color:var(--stop)">지우기</button>
+            </span>
+          </div>
+        </div>
+        <input id="mapFile" type="file" accept="image/*" class="sr">
+      </section>
+    </div>
+
+    <div id="memoSection">
+      <div class="sec-head">
+        <h2>📸 어디였지? 사진 메모</h2>
+        <span id="memoCount">0개</span>
+      </div>
+      <section class="card" aria-label="사진 메모">
+        <button class="shoot" id="btnShoot" type="button">
+          <span class="e">📷</span>
+          <span class="t"><b>사진 찍고 한 줄 남기기</b><small>갈림길·기둥 번호·출입구를 그 자리에서</small></span>
+        </button>
+        <input id="memoCam" type="file" accept="image/*" class="sr">
+
+        <div class="composer" id="photoComposer" hidden>
+          <div class="cp-photo">
+            <img id="cpImg" alt="찍은 사진">
+            <button id="cpRetake" type="button">🔄 다시</button>
+          </div>
+          <input id="cpText" type="text" maxlength="60" placeholder="예: B동 2층 노란 계단 옆" enterkeyhint="done" autocomplete="off">
+          <div class="chips" id="cpChips">
+            <button class="chip" type="button" data-cp="B동 2층 노란 계단 옆">B동 2층 노란 계단</button>
+            <button class="chip" type="button" data-cp="기둥 12번 옆">기둥 12번</button>
+            <button class="chip" type="button" data-cp="파란 문 지나 오른쪽">파란 문 지나 오른쪽</button>
+            <button class="chip" type="button" data-cp="정문에서 두 번째 사거리">정문 두 번째 사거리</button>
+          </div>
+          <div class="pe-row">
+            <button class="btn btn-go" id="cpSave" type="button">이 자리로 저장</button>
+            <button class="btn" id="cpCancel" type="button">취소</button>
+          </div>
+        </div>
+
+        <div class="add-form" style="margin-top:10px">
+          <input id="memoText" type="text" maxlength="80" placeholder="사진 없이 한 줄 (예: 2층 계단 왼쪽, 파란 문 지나)" enterkeyhint="done" autocomplete="off">
+          <button class="btn" id="btnAddMemo" type="button">메모 추가</button>
+        </div>
+        <div class="memos" id="memos"></div>
+        <p class="quick-note" style="margin:10px 0 0">사진 한 장에 한 줄만 붙여두면, 나중에 “어디였지?” 할 때 바로 떠올라요.</p>
+        <input id="memoFile" type="file" accept="image/*" class="sr">
+      </section>
+    </div>
+
+  </div><!-- /col -->
+  </div><!-- /grid -->
+
+  <a class="ask" href="prompt:꼬꼬 공장 길찾기에 올린 배치도 보고 길 안내해 줘">
+    <span class="e">🧭</span>
+    <span class="t">
+      <b>꼬꼬에게 배치도 길 물어보기</b>
+      <small>올려둔 배치도와 메모를 보내면 꼬꼬가 길을 짚어줘요</small>
+    </span>
+    <span class="arw">›</span>
+  </a>
+
+  <p class="foot">
+    위치는 이 폰에서만 계산하고 서버로 보내지 않아요.<br>
+    도면·사진·발자국 기록도 이 폰 안에만 저장돼요. 전파가 약해도 그대로 써요.
+  </p>
+</div>
+
+<!-- 안내 시트 -->
+<div class="back" id="back" hidden></div>
+<section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="cName">
+  <div class="grab"></div>
+  <div class="sheet-h">
+    <span class="ico" id="cIcon">🚗</span>
+    <b id="cName">핀</b>
+    <button class="x" id="cClose" aria-label="닫기">✕</button>
+  </div>
+  <div class="compass-stage">
+    <span class="fwd" id="fwd" hidden>앞</span>
+    <div class="dial" id="dial">
+      <svg class="rose" viewBox="0 0 200 200" id="rose" aria-hidden="true"></svg>
+      <div class="needle" id="needle">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="ndl" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FF7A5C"/><stop offset=".55" stop-color="#E8402A"/><stop offset="1" stop-color="#B92A19"/>
+            </linearGradient>
+          </defs>
+          <path d="M100 8 L132 104 L100 86 L68 104 Z"
+                fill="url(#ndl)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="100" cy="100" r="11" fill="#fff" stroke="#E8402A" stroke-width="3"/>
+          <circle cx="100" cy="100" r="3.4" fill="#E8402A"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="dist-big" id="cDist">위치 확인 중…</div>
+  <div class="dist-sub" id="cSub">잠시만요</div>
+  <div class="dist-meta" id="cMeta">—</div>
+  <div class="sheet-note" id="cNote" hidden></div>
+  <div class="sheet-row">
+    <button class="btn" id="cPerm" hidden>📱 폰 나침반 켜기</button>
+    <button class="btn btn-go" id="cStop">안내 멈추기</button>
+  </div>
+  <div class="sheet-links" id="cLinks"></div>
+</section>
+
+<!-- 사진 크게 보기 -->
+<div class="viewer" id="viewer" hidden>
+  <div class="viewer-bar">
+    <b id="viewerName">사진</b>
+    <button id="vZoom">🔍 확대</button>
+    <button id="vClose">닫기</button>
+  </div>
+  <div class="viewer-body" id="viewerBody"><img id="viewerImg" alt=""></div>
+  <div class="viewer-hint">손가락으로 밀어서 둘러보세요 · 확대 버튼으로 크게/맞춤</div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  var K = {
+    car:"fc_pin_car", gate:"fc_pin_gate", work:"fc_pin_work",
+    map:"fc_map_photo", mapAt:"fc_map_at", mapSize:"fc_map_size",
+    routeStart:"fc_route_start"
+  };
+  var BUILTIN = [
+    { id:"car",  key:K.car,  icon:"🚗", name:"내 차 위치",  sub:"주차한 자리" },
+    { id:"gate", key:K.gate, icon:"🚪", name:"정문/출입구", sub:"출입 게이트" },
+    { id:"work", key:K.work, icon:"🔧", name:"오늘 작업장", sub:"작업 구역" }
+  ];
+  var BUILTIN_KEYS = [K.car, K.gate, K.work];
+  var CARDS = ["북","북동","동","남동","남","남서","서","북서"];
+
+  var MT = {
+    car:   { label:"내 차",   emoji:"🚗", color:"var(--pin-car)" },
+    gate:  { label:"출입구",  emoji:"🚪", color:"var(--pin-gate)" },
+    work:  { label:"작업장",  emoji:"🔧", color:"var(--pin-work)" },
+    toilet:{ label:"화장실",  emoji:"🚻", color:"var(--pin-toilet)" },
+    etc:   { label:"기타",    emoji:"📌", color:"var(--pin-etc)" }
+  };
+  var MT_ORDER = ["car","gate","work","toilet","etc"];
+
+  var STEP = {
+    F:{ label:"직진",      g:"↑" },
+    L:{ label:"좌회전",    g:"↰" },
+    R:{ label:"우회전",    g:"↱" },
+    U:{ label:"층 위로",   g:"⇧" },
+    D:{ label:"층 아래로", g:"⇩" }
+  };
+  var FLIP = { F:"F", L:"R", R:"L", U:"D", D:"U" };
+
+  var pos = null;            // {lat, lng, acc, at}
+  var watchId = null;
+  var active = null;         // pin being guided
+  var heading = null;
+  var headingOn = false;
+  var headingTimer = null;
+  var pendingMemo = null;    // memo id waiting for a photo
+  var mapType = "car";       // next map pin type
+  var editingPin = null;     // map pin key in editor
+  var pendingPhoto = null;   // dataURL waiting for one-line memo
+  var revOn = false;
+  var revIdx = 0;
+  var fbShown = false;
+
+  function toast(msg){
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.classList.remove("show"); }, 2800);
+  }
+  function say(msg){ $("#live").textContent = msg; }
+
+  /* ---------- 저장소 ---------- */
+  function keys(){
+    var out = [];
+    try { for (var i=0;i<localStorage.length;i++) out.push(localStorage.key(i)); } catch(e){}
+    return out;
+  }
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function readJSON(key){
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function store(key, val){
+    try { localStorage.setItem(key, val); return true; }
+    catch(e){
+      toast("저장 공간이 꽉 찼어요. 안 쓰는 사진을 지우고 다시 해주세요.");
+      return false;
+    }
+  }
+  function drop(key){ try { localStorage.removeItem(key); } catch(e){} }
+
+  function customPins(){
+    return keys().filter(function(k){
+      return k.indexOf("fc_pin_") === 0 && BUILTIN_KEYS.indexOf(k) < 0;
+    }).map(function(k){
+      var p = readJSON(k);
+      if (!p || typeof p.lat !== "number" || typeof p.lng !== "number") return null;
+      p.key = k;
+      return p;
+    }).filter(Boolean).sort(function(a,b){ return String(a.at||"").localeCompare(String(b.at||"")); });
+  }
+
+  function memos(){
+    return keys().filter(function(k){
+      return k.indexOf("fc_memo_") === 0 && !/^fc_memo_.+_ph$/.test(k);
+    }).map(function(k){
+      var m = readJSON(k);
+      if (!m || typeof m.text !== "string") return null;
+      m.key = k; m.id = k.slice("fc_memo_".length);
+      return m;
+    }).filter(Boolean).sort(function(a,b){ return String(b.at||"").localeCompare(String(a.at||"")); });
+  }
+
+  function mapPins(){
+    return keys().filter(function(k){ return k.indexOf("fc_mappin_") === 0; })
+      .map(function(k){
+        var p = readJSON(k);
+        if (!p || typeof p.x !== "number" || typeof p.y !== "number") return null;
+        p.key = k;
+        return p;
+      }).filter(Boolean).sort(function(a,b){ return String(a.at||"").localeCompare(String(b.at||"")); });
+  }
+
+  function steps(){
+    return keys().filter(function(k){ return k.indexOf("fc_step_") === 0; })
+      .map(function(k){
+        var s = readJSON(k);
+        if (!s || !STEP[s.t]) return null;
+        s.key = k;
+        s.i = typeof s.i === "number" ? s.i : 0;
+        return s;
+      }).filter(Boolean).sort(function(a,b){ return a.i - b.i; });
+  }
+
+  /* ---------- 시간/거리 ---------- */
+  function ago(iso){
+    if (!iso) return "";
+    var t = Date.parse(iso); if (isNaN(t)) return "";
+    var d = Math.max(0, Date.now() - t) / 1000;
+    if (d < 60) return "방금";
+    if (d < 3600) return Math.round(d/60) + "분 전";
+    if (d < 86400) return Math.round(d/3600) + "시간 전";
+    if (d < 86400*7) return Math.round(d/86400) + "일 전";
+    var dt = new Date(t);
+    return (dt.getMonth()+1) + "월 " + dt.getDate() + "일";
+  }
+  function hhmm(iso){
+    var t = Date.parse(iso);
+    if (isNaN(t)) return "";
+    var d = new Date(t);
+    var h = d.getHours(), m = d.getMinutes();
+    return (h<10?"0":"") + h + ":" + (m<10?"0":"") + m;
+  }
+  function haversine(a, b){
+    var R = 6371000, toRad = Math.PI/180;
+    var dLat = (b.lat-a.lat)*toRad, dLng = (b.lng-a.lng)*toRad;
+    var s = Math.sin(dLat/2)*Math.sin(dLat/2) +
+            Math.cos(a.lat*toRad)*Math.cos(b.lat*toRad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2*R*Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
+  }
+  function bearingTo(a, b){
+    var toRad = Math.PI/180, dLng = (b.lng-a.lng)*toRad;
+    var y = Math.sin(dLng)*Math.cos(b.lat*toRad);
+    var x = Math.cos(a.lat*toRad)*Math.sin(b.lat*toRad) -
+            Math.sin(a.lat*toRad)*Math.cos(b.lat*toRad)*Math.cos(dLng);
+    return (Math.atan2(y,x)*180/Math.PI + 360) % 360;
+  }
+  function distText(m){
+    if (m == null) return "";
+    if (m < 1000) return Math.round(m) + "m";
+    return (m/1000).toFixed(m < 10000 ? 1 : 0) + "km";
+  }
+  function walkText(m){
+    var min = Math.max(1, Math.round(m/70));
+    if (min < 60) return "도보 약 " + min + "분";
+    var h = Math.floor(min/60), rest = min%60;
+    return "도보 약 " + h + "시간" + (rest ? " " + rest + "분" : "");
+  }
+  function cardOf(deg){ return CARDS[Math.round(((deg%360)+360)%360/45) % 8]; }
+
+  /* ---------- 위치 ---------- */
+  function getPos(){
+    return new Promise(function(resolve, reject){
+      if (!navigator.geolocation){ reject(new Error("noloc")); return; }
+      navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true, timeout: 10000, maximumAge: 0
+      });
+    });
+  }
+  function posErrText(e){
+    var c = e && e.code;
+    if (c === 1) return "위치 권한이 꺼져 있어요. 설정에서 이 앱의 위치 접근을 허용해 주세요.";
+    if (c === 3) return "위치를 못 잡았어요. 하늘이 보이는 곳에서 잠시 뒤 다시 눌러 주세요.";
+    if (c === 2) return "위치 신호가 약해요. 잠시 뒤 다시 눌러 주세요.";
+    if (e && e.message === "noloc") return "이 기기에서는 위치를 쓸 수 없어요.";
+    return "위치를 못 잡았어요. 잠시 뒤 다시 눌러 주세요.";
+  }
+  function remember(p){
+    pos = {
+      lat: p.coords.latitude, lng: p.coords.longitude,
+      acc: Math.round(p.coords.accuracy || 0), at: Date.now()
+    };
+    renderLoc();
+    renderPins();
+  }
+  function renderLoc(){
+    var line = $("#locLine");
+    if (!pos){
+      line.innerHTML = "아직 위치를 안 잡았어요. 버튼을 누르면 이 폰의 현재 자리를 확인해요.";
+      return;
+    }
+    line.innerHTML = "현재 자리 확인됨 · 정확도 <b>±" + (pos.acc || 0) + "m</b> · " + ago(new Date(pos.at).toISOString());
+  }
+
+  /* ---------- GPS 없이 폴백 ---------- */
+  function showFallback(why){
+    $("#gpsFallback").hidden = false;
+    if (why){
+      $("#fbWhy").textContent = why;
+      $("#fbWhy").hidden = false;
+    }
+    fbShown = true;
+  }
+  function jumpTo(sel, ms){
+    var el = $(sel);
+    if (!el) return;
+    el.scrollIntoView({ behavior:"smooth", block:"center" });
+    setTimeout(function(){
+      var box = el.querySelector(".card") || el;
+      box.classList.add("flash");
+      setTimeout(function(){ box.classList.remove("flash"); }, 1800);
+    }, ms || 380);
+  }
+  function jumpMap(){
+    var has = !!lsGet(K.map);
+    jumpTo("#mapSection");
+    if (!has){
+      try { $("#mapFile").click(); } catch(e){}
+    } else {
+      toast("찍을 핀 종류를 고르고 도면을 탭하세요.");
+    }
+  }
+  function jumpPhoto(){
+    jumpTo("#memoSection");
+    try { $("#memoCam").click(); } catch(e){}
+  }
+  function jumpRoute(){
+    jumpTo("#routeSection");
+  }
+
+  $("#btnNoGps").addEventListener("click", function(){
+    var box = $("#gpsFallback");
+    if (box.hidden){ showFallback(""); box.scrollIntoView({ behavior:"smooth", block:"nearest" }); }
+    else box.hidden = true;
+  });
+  $$("#gpsFallback .fb-row").forEach(function(b){
+    b.addEventListener("click", function(){
+      var j = b.getAttribute("data-jump");
+      if (j === "map") jumpMap();
+      else if (j === "photo") jumpPhoto();
+      else jumpRoute();
+    });
+  });
+
+  $("#btnLoc").addEventListener("click", function(){
+    var b = this;
+    b.disabled = true; b.innerHTML = '<span class="spin"></span> 잡는 중';
+    getPos().then(function(p){
+      remember(p);
+      toast(p.coords.accuracy > 60
+        ? "위치는 잡았는데 정확도가 ±" + Math.round(p.coords.accuracy) + "m예요. 탁 트인 곳에서 다시 잡으면 더 정확해요."
+        : "현재 위치를 잡았어요. 핀까지 거리를 같이 보여줄게요.");
+      say("현재 위치를 확인했어요.");
+    }).catch(function(e){
+      var why = posErrText(e);
+      toast(why);
+      showFallback(why + " 아래 방법으로도 길을 찾을 수 있어요.");
+    }).then(function(){
+      b.disabled = false; b.textContent = "지금 위치 잡기";
+    });
+  });
+
+  /* ---------- 핀 저장 (GPS) ---------- */
+  function savePin(key, name, icon, tile, btn){
+    var busy = tile || btn;
+    if (busy){ busy.disabled = true; busy.classList.add("busy"); }
+    if (tile) tile.querySelector(".st").innerHTML = '<span class="spin" style="width:11px;height:11px;border-width:2px"></span><span>잡는 중…</span>';
+    if (btn){ btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 저장 중'; }
+
+    getPos().then(function(p){
+      var rec = {
+        name: name, icon: icon,
+        lat: p.coords.latitude, lng: p.coords.longitude,
+        acc: Math.round(p.coords.accuracy || 0),
+        at: new Date().toISOString()
+      };
+      if (!store(key, JSON.stringify(rec))) return;
+      remember(p);
+      toast(rec.acc > 60
+        ? name + " 저장했어요. 다만 정확도가 ±" + rec.acc + "m라 조금 어긋날 수 있어요."
+        : name + " 저장 완료 · 정확도 ±" + rec.acc + "m");
+      say(name + " 핀을 저장했어요.");
+      $("#customName").value = "";
+    }).catch(function(e){
+      var why = posErrText(e);
+      showFallback(why + " 지금은 배치도에 핀을 찍어두면 길을 찾을 수 있어요.");
+      pendingMapName = name;
+      mapType = "etc";
+      buildPinTypes();
+      jumpTo("#mapSection");
+      if (lsGet(K.map)){
+        toast(name + " 자리를 도면에서 탭해 주세요.");
+      } else {
+        toast("배치도 사진을 올리면 " + name + " 자리를 찍어둘 수 있어요.");
+      }
+    }).then(function(){
+      if (tile){ tile.disabled = false; tile.classList.remove("busy"); }
+      if (btn){ btn.disabled = false; btn.textContent = "이 자리에 저장"; }
+      renderPins();
+    });
+  }
+
+  /* ---------- 핀 렌더 (GPS) ---------- */
+  function renderPins(){
+    BUILTIN.forEach(function(b){
+      var tile = $("#tile-" + b.id);
+      var p = readJSON(b.key);
+      var st = tile.querySelector(".st");
+      tile.classList.toggle("has", !!p);
+      if (p){
+        st.innerHTML = '<i class="dot"></i><span>' + ago(p.at) + '</span>';
+      } else {
+        st.innerHTML = '<i class="dot"></i><span>아직 없음</span>';
+      }
+    });
+
+    var list = [];
+    BUILTIN.forEach(function(b){
+      var p = readJSON(b.key);
+      if (p) list.push({ key:b.key, icon:p.icon || b.icon, name:p.name || b.name, lat:p.lat, lng:p.lng, acc:p.acc, at:p.at });
+    });
+    customPins().forEach(function(p){
+      list.push({ key:p.key, icon:p.icon || "📌", name:p.name || "저장한 곳", lat:p.lat, lng:p.lng, acc:p.acc, at:p.at, custom:true });
+    });
+
+    $("#pinCount").textContent = list.length ? list.length + "개 저장됨" : "0개 저장됨";
+
+    var wrap = $("#pins");
+    wrap.innerHTML = "";
+    list.forEach(function(p){
+      var d = (pos && typeof p.lat === "number") ? haversine(pos, p) : null;
+      var el = document.createElement("article");
+      el.className = "pin";
+      el.innerHTML =
+        '<div class="pin-h">' +
+          '<span class="pin-ico">' + esc(p.icon) + '</span>' +
+          '<div class="t"><b>' + esc(p.name) + '</b>' +
+            '<small>' + ago(p.at) + ' · 정확도 ±' + (p.acc || 0) + 'm · ' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</small>' +
+          '</div>' +
+          (d != null ? '<span class="pin-dist">' + distText(d) + '</span>' : '') +
+        '</div>' +
+        '<div class="pin-a">' +
+          '<button class="btn btn-go go" data-act="guide">🧭 이 위치로 안내</button>' +
+          '<a class="map" data-act="kakao" target="_blank" rel="noopener noreferrer">🛰️ 카카오맵</a>' +
+          '<a class="map" data-act="naver" target="_blank" rel="noopener noreferrer">🗺️ 네이버지도</a>' +
+          '<button class="more" data-act="more" aria-label="더보기">⋯</button>' +
+        '</div>' +
+        '<div class="pin-more" hidden>' +
+          '<button data-act="resave">이 자리로 다시 저장</button>' +
+          '<button data-act="delete" class="danger">핀 삭제</button>' +
+        '</div>';
+
+      var kakao = el.querySelector('[data-act="kakao"]');
+      kakao.setAttribute("href", "https://map.kakao.com/link/map/" + encodeURIComponent(p.name) + "," + p.lat + "," + p.lng);
+      var naver = el.querySelector('[data-act="naver"]');
+      naver.setAttribute("href", "https://map.naver.com/p/search/" + p.lat + "," + p.lng);
+
+      el.querySelector('[data-act="guide"]').addEventListener("click", function(){ openGuide(p); });
+      el.querySelector('[data-act="more"]').addEventListener("click", function(){
+        var box = el.querySelector(".pin-more");
+        box.hidden = !box.hidden;
+      });
+      el.querySelector('[data-act="resave"]').addEventListener("click", function(){
+        var b = el.querySelector('[data-act="resave"]');
+        b.disabled = true; b.textContent = "저장 중…";
+        getPos().then(function(gp){
+          var rec = { name:p.name, icon:p.icon, lat:gp.coords.latitude, lng:gp.coords.longitude,
+                      acc:Math.round(gp.coords.accuracy||0), at:new Date().toISOString() };
+          if (store(p.key, JSON.stringify(rec))){
+            remember(gp);
+            toast(p.name + "을 지금 자리로 다시 저장했어요.");
+          }
+        }).catch(function(e){
+          toast(posErrText(e));
+          showFallback(posErrText(e));
+        }).then(function(){ renderPins(); });
+      });
+      el.querySelector('[data-act="delete"]').addEventListener("click", function(){
+        arm(el.querySelector('[data-act="delete"]'), "정말 삭제?", function(){
+          drop(p.key);
+          toast(p.name + " 핀을 지웠어요.");
+          renderPins();
+        });
+      });
+
+      wrap.appendChild(el);
+    });
+
+    if (!list.length){
+      var empty = document.createElement("p");
+      empty.className = "quick-note";
+      empty.style.margin = "12px 4px 0";
+      empty.textContent = "아직 저장한 핀이 없어요. 위 버튼으로 차·출입구·작업장을 먼저 찍어두면, 나중에 한 번에 찾아갈 수 있어요.";
+      wrap.appendChild(empty);
+    }
+  }
+
+  function arm(btn, label, fn){
+    if (btn.dataset.armed === "1"){ fn(); return; }
+    btn.dataset.armed = "1";
+    btn.dataset.old = btn.textContent;
+    btn.textContent = label || "정말?";
+    setTimeout(function(){
+      if (btn.isConnected && btn.dataset.armed === "1"){
+        btn.dataset.armed = "";
+        btn.textContent = btn.dataset.old;
+      }
+    }, 3200);
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- 타일/추가 ---------- */
+  $$(".tile").forEach(function(tile){
+    tile.addEventListener("click", function(){
+      var id = tile.getAttribute("data-bkey");
+      var b = BUILTIN.filter(function(x){ return x.id === id; })[0];
+      if (!b) return;
+      savePin(b.key, b.name, b.icon, tile, null);
+    });
+  });
+
+  $$("#nameChips .chip").forEach(function(ch){
+    ch.addEventListener("click", function(){
+      $("#customName").value = ch.getAttribute("data-name");
+      $("#customName").focus();
+    });
+  });
+
+  $("#btnAddCustom").addEventListener("click", function(){
+    var name = $("#customName").value.trim();
+    if (!name){ toast("이름을 먼저 적어주세요. 예: 3동 자재창고"); $("#customName").focus(); return; }
+    var key = "fc_pin_x" + Date.now().toString(36);
+    savePin(key, name, "📌", null, this);
+  });
+
+  /* ---------- 안내 시트 ---------- */
+  function openGuide(pin){
+    active = pin;
+    $("#cName").textContent = pin.name;
+    $("#cIcon").textContent = pin.icon || "📌";
+    $("#cDist").textContent = "위치 확인 중…";
+    $("#cSub").textContent = "지금 서 있는 자리를 잡는 중이에요";
+    $("#cMeta").textContent = "정확도를 위해 잠시만 기다려 주세요";
+    $("#cNote").hidden = true;
+    renderSheetLinks(pin);
+
+    var permBtn = $("#cPerm");
+    permBtn.hidden = !("DeviceOrientationEvent" in window);
+    permBtn.textContent = "📱 폰 나침반 켜기";
+    permBtn.disabled = false;
+
+    $("#sheet").hidden = false;
+    $("#back").hidden = false;
+    document.body.classList.add("lock");
+
+    getPos().then(function(p){
+      remember(p);
+      startWatch();
+      updateCompass();
+    }).catch(function(e){
+      var msg = posErrText(e);
+      $("#cDist").textContent = "—";
+      $("#cSub").textContent = "GPS가 안 잡혀요";
+      $("#cMeta").textContent = msg;
+      showNote("아래에서 도면·사진·발자국으로 대신 찾아보세요.");
+      showFallback(msg);
+      renderSheetFallback();
+    });
+  }
+
+  function renderSheetLinks(pin){
+    var box = $("#cLinks");
+    box.innerHTML = "";
+    var kakao = document.createElement("a");
+    kakao.href = "https://map.kakao.com/link/map/" + encodeURIComponent(pin.name) + "," + pin.lat + "," + pin.lng;
+    kakao.target = "_blank"; kakao.rel = "noopener noreferrer";
+    kakao.textContent = "🛰️ 카카오맵";
+    var naver = document.createElement("a");
+    naver.href = "https://map.naver.com/p/search/" + pin.lat + "," + pin.lng;
+    naver.target = "_blank"; naver.rel = "noopener noreferrer";
+    naver.textContent = "🗺️ 네이버지도";
+    box.appendChild(kakao); box.appendChild(naver);
+  }
+
+  function renderSheetFallback(){
+    var box = $("#cLinks");
+    function mk(label, cls, fn){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = (cls||"") + " wide";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      box.appendChild(b);
+    }
+    mk("🗺️ 배치도에서 직접 찾기", "goalt", function(){ closeGuide(); jumpMap(); });
+    mk("👣 발자국으로 되돌아가기", "", function(){ closeGuide(); jumpRoute(); });
+    mk("📸 사진으로 자리 남기기", "", function(){ closeGuide(); jumpPhoto(); });
+  }
+
+  function showNote(msg){
+    var n = $("#cNote");
+    n.textContent = msg;
+    n.hidden = false;
+  }
+
+  function startWatch(){
+    stopWatch();
+    if (!navigator.geolocation) return;
+    watchId = navigator.geolocation.watchPosition(function(p){
+      pos = { lat:p.coords.latitude, lng:p.coords.longitude,
+              acc:Math.round(p.coords.accuracy||0), at:Date.now() };
+      renderLoc();
+      updateCompass();
+    }, function(){}, { enableHighAccuracy:true, maximumAge:4000, timeout:20000 });
+  }
+  function stopWatch(){
+    if (watchId != null && navigator.geolocation){
+      try { navigator.geolocation.clearWatch(watchId); } catch(e){}
+    }
+    watchId = null;
+  }
+
+  function updateCompass(){
+    if (!active || !pos) return;
+    var d = haversine(pos, active);
+    var brg = bearingTo(pos, active);
+    var card = cardOf(brg);
+    var az = Math.round(brg);
+
+    if (d < 12){
+      $("#cDist").textContent = "거의 도착";
+      $("#cSub").textContent = "반경 12m 안이에요 · " + card + "쪽";
+    } else {
+      $("#cDist").textContent = distText(d);
+      $("#cSub").textContent = card + " 방향 · " + walkText(d);
+    }
+    $("#cMeta").textContent = "방위 " + az + "° · 정확도 ±" + (pos.acc || 0) + "m · " +
+      (headingOn && heading != null ? "폰이 보는 방향 기준 화살표" : "화면 위가 북쪽 기준");
+
+    var needle = $("#needle");
+    var dial = $("#dial");
+    if (headingOn && heading != null){
+      dial.style.transform = "rotate(" + (-heading) + "deg)";
+      needle.style.transform = "rotate(" + brg + "deg)";
+      $("#fwd").hidden = false;
+    } else {
+      dial.style.transform = "rotate(0deg)";
+      needle.style.transform = "rotate(" + brg + "deg)";
+      $("#fwd").hidden = true;
+    }
+    say(active.name + "까지 " + distText(d) + ", " + card + "쪽입니다.");
+  }
+
+  function closeGuide(){
+    stopWatch();
+    $("#sheet").hidden = true;
+    $("#back").hidden = true;
+    document.body.classList.remove("lock");
+    active = null;
+  }
+  $("#cClose").addEventListener("click", closeGuide);
+  $("#back").addEventListener("click", closeGuide);
+  $("#cStop").addEventListener("click", closeGuide);
+
+  /* ---------- 나침반(방향 센서) ---------- */
+  function onOrient(e){
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number" && e.webkitCompassHeading >= 0){
+      h = e.webkitCompassHeading;
+    } else if (e.absolute && typeof e.alpha === "number" && !isNaN(e.alpha)){
+      h = (360 - e.alpha) % 360;
+    }
+    if (h == null) return;
+    heading = h;
+    if (!headingOn){
+      headingOn = true;
+      $("#fwd").hidden = false;
+    }
+    if (active) updateCompass();
+  }
+
+  function attachOrient(){
+    window.removeEventListener("deviceorientationabsolute", onOrient, true);
+    window.removeEventListener("deviceorientation", onOrient, true);
+    if ("ondeviceorientationabsolute" in window){
+      window.addEventListener("deviceorientationabsolute", onOrient, true);
+    }
+    window.addEventListener("deviceorientation", onOrient, true);
+  }
+
+  $("#cPerm").addEventListener("click", function(){
+    var btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> 켜는 중';
+    var finish = function(msg){
+      btn.hidden = true;
+      if (msg) showNote(msg);
+      if (active) updateCompass();
+    };
+    var ask = (typeof DeviceOrientationEvent !== "undefined" &&
+               typeof DeviceOrientationEvent.requestPermission === "function")
+      ? DeviceOrientationEvent.requestPermission() : Promise.resolve("granted");
+
+    Promise.resolve(ask).then(function(res){
+      if (res !== "granted"){ finish("폰 나침반 권한이 꺼져 있어요. 화면 위쪽을 북쪽으로 보고 화살표를 따라가세요."); return; }
+      attachOrient();
+      showNote("폰 나침반이 켜졌어요. 이제 화살표가 지금 보고 있는 방향 기준으로 돌아가요. 폰을 목표 쪽으로 돌려 보세요.");
+      headingTimer = setTimeout(function(){
+        if (heading == null && active){
+          showNote("이 폰에서 방향 센서를 못 찾았어요. 화면 위쪽이 북쪽이라고 보고 화살표를 따라가세요.");
+          btn.hidden = true;
+        }
+      }, 2500);
+      setTimeout(function(){ if (btn.isConnected && !btn.hidden){ btn.hidden = true; } }, 1200);
+    }).catch(function(){
+      finish("폰 나침반을 켤 수 없어요. 화면 위쪽을 북쪽으로 보고 화살표를 따라가세요.");
+    });
+  });
+
+  window.addEventListener("pagehide", function(){ stopWatch(); });
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden) stopWatch();
+    else if (active) startWatch();
+  });
+
+  /* ---------- 사진 읽기(리사이즈) ---------- */
+  function readFile(file, maxW, quality){
+    return new Promise(function(resolve, reject){
+      if (!file || !/^image\//.test(file.type || "")){ reject(new Error("이미지 파일이 아니에요")); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error("사진 크기를 못 읽었어요");
+          if (w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,w,h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          resolve({ data: c.toDataURL("image/jpeg", quality), w:w, h:h });
+        }catch(err){ URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("사진을 못 열었어요")); };
+      img.src = url;
+    });
+  }
+
+  /* ---------- 배치도 ---------- */
+  var pendingMapName = null;
+
+  function renderMap(){
+    var data = lsGet(K.map);
+    var has = !!data;
+    $("#mapEmpty").hidden = has;
+    $("#mapHas").hidden = !has;
+    var n = mapPins().length;
+    $("#mapState").textContent = has ? ("1장" + (n ? " · 핀 " + n + "개" : "")) : "없음";
+    if (has){
+      var img = $("#mapImg");
+      if (img.getAttribute("src") !== data) img.setAttribute("src", data);
+      var at = lsGet(K.mapAt), size = lsGet(K.mapSize);
+      var meta = at ? ("올린 날 " + ago(at)) : "저장된 배치도";
+      if (size){
+        var sp = String(size).split(",");
+        if (sp.length === 2) meta += " · " + sp[0] + "×" + sp[1];
+      }
+      $("#mapMeta").textContent = meta;
+      renderMapPins();
+    }
+  }
+
+  function renderMapPins(){
+    var layer = $("#pinLayer");
+    if (!layer) return;
+    layer.innerHTML = "";
+    mapPins().forEach(function(p){
+      var t = MT[p.type] || MT.etc;
+      var el = document.createElement("button");
+      el.type = "button";
+      el.className = "mpin" + (editingPin === p.key ? " sel" : "");
+      el.style.left = (p.x * 100) + "%";
+      el.style.top = (p.y * 100) + "%";
+      el.style.setProperty("--pc", t.color);
+      el.setAttribute("aria-label", (p.label || t.label));
+      el.innerHTML = '<span class="dotw"><i>' + esc(t.emoji) + '</i></span>' +
+                     '<span class="cap">' + esc(p.label || t.label) + '</span>';
+      el.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        openPinEditor(p.key);
+      });
+      layer.appendChild(el);
+    });
+
+    var box = $("#mapPins");
+    box.innerHTML = "";
+    var pins = mapPins();
+    $("#mapPinsHead").hidden = !pins.length;
+    pins.forEach(function(p){
+      var t = MT[p.type] || MT.etc;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "mpill";
+      b.style.setProperty("--pc", t.color);
+      b.innerHTML = '<i></i><span>' + esc(p.label || t.label) + '</span>';
+      b.addEventListener("click", function(){ openPinEditor(p.key); });
+      box.appendChild(b);
+    });
+    if (!mapPins().length){
+      var s = document.createElement("p");
+      s.className = "quick-note";
+      s.style.margin = "0";
+      s.textContent = "아직 찍은 핀이 없어요. 위에서 핀 종류를 고르고 도면에서 자리를 탭하세요.";
+      box.appendChild(s);
+    }
+  }
+
+  function buildPinTypes(){
+    var box = $("#pinTypes");
+    box.innerHTML = "";
+    MT_ORDER.forEach(function(k){
+      var t = MT[k];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (mapType === k ? " on" : "");
+      b.setAttribute("data-type", k);
+      b.style.setProperty("--pc", t.color);
+      b.innerHTML = '<i></i>' + esc(t.emoji + " " + t.label);
+      b.addEventListener("click", function(){
+        mapType = k;
+        pendingMapName = null;
+        buildPinTypes();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function openPinEditor(key){
+    var rec = readJSON(key);
+    if (!rec) return;
+    editingPin = key;
+    var t = MT[rec.type] || MT.etc;
+    $("#peTitle").textContent = t.label + " 핀";
+    $("#peDot").style.setProperty("--pc", t.color);
+    $("#peName").value = rec.label || t.label;
+    $("#peNote").value = rec.note || "";
+    $("#pinEditor").hidden = false;
+    renderMapPins();
+    $("#pinEditor").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+  function closePinEditor(){
+    editingPin = null;
+    $("#pinEditor").hidden = true;
+    renderMapPins();
+  }
+
+  $("#peClose").addEventListener("click", closePinEditor);
+  $("#peSave").addEventListener("click", function(){
+    if (!editingPin) return;
+    var rec = readJSON(editingPin);
+    if (!rec) return;
+    var t = MT[rec.type] || MT.etc;
+    rec.label = $("#peName").value.trim() || t.label;
+    rec.note = $("#peNote").value.trim();
+    if (store(editingPin, JSON.stringify(rec))){
+      toast(rec.label + " 핀을 저장했어요.");
+      renderMap();
+      closePinEditor();
+    }
+  });
+  $("#peDel").addEventListener("click", function(){
+    if (!editingPin) return;
+    var key = editingPin;
+    arm(this, "정말 지울까?", function(){
+      drop(key);
+      editingPin = null;
+      $("#pinEditor").hidden = true;
+      renderMap();
+      toast("핀을 지웠어요.");
+    });
+  });
+
+  $("#pinLayer").addEventListener("click", function(e){
+    if (!lsGet(K.map)) return;
+    if (e.target && e.target.closest && e.target.closest(".mpin")) return;
+    var r = this.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var x = (e.clientX - r.left) / r.width;
+    var y = (e.clientY - r.top) / r.height;
+    x = Math.min(.965, Math.max(.035, x));
+    y = Math.min(.97, Math.max(.03, y));
+    var t = MT[mapType] || MT.etc;
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2,4);
+    var rec = {
+      label: (pendingMapName && mapType === "etc") ? pendingMapName : t.label,
+      type: mapType, x:x, y:y, note:"", at:new Date().toISOString()
+    };
+    pendingMapName = null;
+    if (!store("fc_mappin_" + id, JSON.stringify(rec))) return;
+    renderMap();
+    openPinEditor("fc_mappin_" + id);
+    toast(t.emoji + " " + t.label + " 핀을 찍었어요. 이름과 메모를 적어두세요.");
+  });
+
+  $("#mapFile").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f) return;
+    toast("사진을 줄이는 중이에요…");
+    readFile(f, 900, 0.72).then(function(out){
+      if (!store(K.map, out.data)) return;
+      store(K.mapAt, new Date().toISOString());
+      try { localStorage.setItem(K.mapSize, out.w + "," + out.h); } catch(e){}
+      renderMap();
+      toast(pendingMapName
+        ? ("배치도를 저장했어요. 이제 도면에서 '" + pendingMapName + "' 자리를 탭하세요.")
+        : ("배치도를 저장했어요 (" + out.w + "×" + out.h + "). 이제 도면을 탭해 핀을 찍어 보세요."));
+    }).catch(function(e){
+      toast(e.message || "사진을 올리지 못했어요.");
+    });
+  });
+
+  $("#mapFull").addEventListener("click", function(){
+    var data = lsGet(K.map);
+    if (data) openViewer(data, "사내 배치도");
+  });
+
+  $("#mapDel").addEventListener("click", function(){
+    arm(this, "정말 지울까?", function(){
+      var n = mapPins().length;
+      mapPins().forEach(function(p){ drop(p.key); });
+      drop(K.map); drop(K.mapAt); drop(K.mapSize);
+      editingPin = null;
+      $("#pinEditor").hidden = true;
+      renderMap();
+      toast(n ? "배치도와 핀 " + n + "개를 지웠어요." : "배치도를 지웠어요.");
+    });
+  });
+
+  /* ---------- 사진 크게 보기 ---------- */
+  function openViewer(src, name){
+    $("#viewerImg").src = src;
+    $("#viewerName").textContent = name || "사진";
+    $("#viewerBody").classList.remove("zoom");
+    $("#viewerBody").scrollTop = 0;
+    $("#viewerBody").scrollLeft = 0;
+    $("#vZoom").textContent = "🔍 확대";
+    $("#viewer").hidden = false;
+    document.body.classList.add("lock");
+  }
+  function closeViewer(){
+    $("#viewer").hidden = true;
+    $("#viewerImg").removeAttribute("src");
+    if ($("#sheet").hidden) document.body.classList.remove("lock");
+  }
+  $("#vClose").addEventListener("click", closeViewer);
+  $("#vZoom").addEventListener("click", function(){
+    var body = $("#viewerBody");
+    var on = body.classList.toggle("zoom");
+    this.textContent = on ? "↔️ 맞춤" : "🔍 확대";
+    if (!on) { body.scrollTop = 0; body.scrollLeft = 0; }
+  });
+
+  /* ---------- 메모 ---------- */
+  function renderMemos(){
+    var list = memos();
+    $("#memoCount").textContent = list.length + "개";
+    var box = $("#memos");
+    box.innerHTML = "";
+    list.forEach(function(m){
+      var ph = lsGet(m.key + "_ph");
+      var el = document.createElement("div");
+      el.className = "memo" + (m.done ? " done" : "");
+      el.innerHTML =
+        '<button class="ck" data-act="toggle" aria-label="체크">✓</button>' +
+        '<div class="body">' +
+          '<div class="tx"></div>' +
+          '<div class="mt"><span>' + ago(m.at) + '</span>' +
+            (ph ? '<span class="tag">📸 사진</span>' : '') +
+            '<button data-act="photo">' + (ph ? "사진 바꾸기" : "📷 사진 붙이기") + '</button>' +
+            (ph ? '<button data-act="view">크게 보기</button>' : '') +
+            '<button data-act="del" class="del">삭제</button>' +
+          '</div>' +
+        '</div>' +
+        (ph ? '<img class="thumb" alt="현장 사진">' : '');
+      el.querySelector(".tx").textContent = m.text || "사진만 남긴 기록";
+      if (ph){
+        var im = el.querySelector(".thumb");
+        im.src = ph;
+        im.addEventListener("click", function(){ openViewer(ph, "현장 사진"); });
+      }
+      el.querySelector('[data-act="toggle"]').addEventListener("click", function(){
+        var rec = readJSON(m.key) || {};
+        rec.done = !rec.done;
+        if (rec.done) rec.doneAt = new Date().toISOString();
+        store(m.key, JSON.stringify(rec));
+        renderMemos();
+      });
+      el.querySelector('[data-act="photo"]').addEventListener("click", function(){
+        pendingMemo = m.id;
+        $("#memoFile").click();
+      });
+      el.querySelector('[data-act="del"]').addEventListener("click", function(){
+        arm(this, "정말?", function(){
+          drop(m.key); drop(m.key + "_ph");
+          renderMemos();
+          toast("메모를 지웠어요.");
+        });
+      });
+      box.appendChild(el);
+    });
+    if (!list.length){
+      var p = document.createElement("p");
+      p.className = "quick-note";
+      p.style.margin = "10px 0 0";
+      p.textContent = "아직 사진 메모가 없어요. 위 사진 버튼으로 지나온 자리를 남겨두면 다음에 안 헤매요.";
+      box.appendChild(p);
+    }
+  }
+
+  function addMemo(){
+    var t = $("#memoText").value.trim();
+    if (!t){ toast("메모 내용을 적어주세요."); $("#memoText").focus(); return; }
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+    var key = "fc_memo_" + id;
+    if (!store(key, JSON.stringify({ text:t, done:false, at:new Date().toISOString() }))) return;
+    $("#memoText").value = "";
+    renderMemos();
+    toast("메모를 저장했어요.");
+  }
+
+  $("#btnAddMemo").addEventListener("click", addMemo);
+  $("#memoText").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); addMemo(); }
+  });
+  $("#customName").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); $("#btnAddCustom").click(); }
+  });
+  $("#startInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); saveStart($("#startInput").value); }
+  });
+
+  /* ---------- 사진 + 한 줄 (어디였지?) ---------- */
+  function resetComposer(){
+    pendingPhoto = null;
+    $("#photoComposer").hidden = true;
+    $("#cpText").value = "";
+    $("#cpImg").removeAttribute("src");
+  }
+
+  $("#btnShoot").addEventListener("click", function(){ $("#memoCam").click(); });
+
+  $("#memoCam").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f) return;
+    toast("사진을 준비하는 중이에요…");
+    readFile(f, 760, 0.62).then(function(out){
+      pendingPhoto = out.data;
+      $("#cpImg").src = out.data;
+      $("#cpText").value = "";
+      $("#photoComposer").hidden = false;
+      $("#photoComposer").scrollIntoView({ behavior:"smooth", block:"nearest" });
+    }).catch(function(e){
+      toast(e.message || "사진을 못 열었어요.");
+    });
+  });
+
+  $$("#cpChips .chip").forEach(function(ch){
+    ch.addEventListener("click", function(){
+      $("#cpText").value = ch.getAttribute("data-cp");
+      $("#cpText").focus();
+    });
+  });
+
+  $("#cpRetake").addEventListener("click", function(){ $("#memoCam").click(); });
+  $("#cpCancel").addEventListener("click", resetComposer);
+
+  $("#cpSave").addEventListener("click", function(){
+    if (!pendingPhoto){ toast("사진을 먼저 찍어주세요."); return; }
+    var text = $("#cpText").value.trim();
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+    var key = "fc_memo_" + id;
+    if (!store(key, JSON.stringify({ text:text, done:false, photo:true, at:new Date().toISOString() }))) return;
+    if (!store(key + "_ph", pendingPhoto)){
+      drop(key);
+      return;
+    }
+    resetComposer();
+    renderMemos();
+    toast("사진과 한 줄을 저장했어요. 나중에 '어디였지?' 할 때 보세요.");
+    say("사진 메모를 저장했어요.");
+  });
+
+  $("#memoFile").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    var id = pendingMemo;
+    pendingMemo = null;
+    if (!f || !id) return;
+    toast("사진을 줄이는 중이에요…");
+    readFile(f, 760, 0.6).then(function(out){
+      if (store("fc_memo_" + id + "_ph", out.data)) toast("현장 사진을 붙였어요.");
+      renderMemos();
+    }).catch(function(e){
+      toast(e.message || "사진을 못 붙였어요.");
+    });
+  });
+
+  /* ---------- 발자국 길 안내 ---------- */
+  function startLabel(){
+    var rec = readJSON(K.routeStart);
+    if (rec && typeof rec.label === "string" && rec.label) return rec.label;
+    return "정문/출입구";
+  }
+  function renderStart(){
+    $("#startName").textContent = startLabel();
+  }
+  function saveStart(v){
+    var label = String(v == null ? "" : v).trim();
+    if (!label){ toast("출발지를 적어주세요. 예: 3동 셔터 앞"); $("#startInput").focus(); return; }
+    if (!store(K.routeStart, JSON.stringify({ label: label, at:new Date().toISOString() }))) return;
+    renderStart();
+    $("#startEdit").hidden = true;
+    $("#startInput").value = "";
+    toast("출발지를 '" + label + "'로 바꿨어요.");
+    if (revOn) renderReverse();
+  }
+  $("#btnStartEdit").addEventListener("click", function(){
+    var box = $("#startEdit");
+    box.hidden = !box.hidden;
+    if (!box.hidden) $("#startInput").value = startLabel();
+  });
+  $$("#startChips .chip").forEach(function(ch){
+    ch.addEventListener("click", function(){ saveStart(ch.getAttribute("data-start")); });
+  });
+  $("#btnStartSave").addEventListener("click", function(){ saveStart($("#startInput").value); });
+
+  function addStep(t){
+    if (!STEP[t]) return;
+    var list = steps();
+    var n = list.length ? (list[list.length - 1].i + 1) : 1;
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2,4);
+    if (!store("fc_step_" + id, JSON.stringify({ t:t, i:n, at:new Date().toISOString() }))) return;
+    if (revOn){
+      revOn = false; revIdx = 0;
+      $("#revPanel").hidden = true;
+      $("#btnReverse").hidden = false;
+    }
+    renderRoute();
+    say(STEP[t].label + "을 " + n + "번째로 기록했어요.");
+  }
+
+  function renderRoute(){
+    var list = steps();
+    $("#stepCount").textContent = list.length + "걸음";
+    var rb = $("#btnReverse");
+    rb.disabled = !list.length;
+    rb.hidden = revOn;
+    rb.textContent = "🔙 왔던 길 되돌아가기" + (list.length ? " (" + list.length + "걸음)" : "");
+    $("#btnUndo").disabled = !list.length;
+    $("#btnClearRoute").disabled = !list.length;
+
+    if (!list.length && revOn){
+      revOn = false; revIdx = 0;
+      $("#revPanel").hidden = true;
+    }
+    renderSteps();
+    if (revOn) renderReverse();
+  }
+
+  function renderSteps(){
+    var box = $("#steps");
+    box.innerHTML = "";
+    var normal = steps();
+    var list = revOn ? normal.slice().reverse().map(function(s){
+      return { t: FLIP[s.t], orig: s.t, at: s.at, i: s.i, rev: true };
+    }) : normal;
+
+    if (!list.length){
+      var p = document.createElement("p");
+      p.className = "steps-empty";
+      p.textContent = "아직 기록이 없어요. 갈림길에서 방향 버튼을 누르면 순서대로 쌓여요.";
+      box.appendChild(p);
+      return;
+    }
+    list.forEach(function(s, idx){
+      var li = document.createElement("li");
+      var cls = [];
+      if (s.rev) cls.push("flip");
+      if (s.rev && idx === revIdx) cls.push("now");
+      if (s.rev && idx < revIdx) cls.push("past");
+      li.className = cls.join(" ");
+      li.innerHTML =
+        '<span class="n">' + (idx + 1) + '</span>' +
+        '<span class="g">' + STEP[s.t].g + '</span>' +
+        '<span class="t">' + esc(STEP[s.t].label) + '</span>' +
+        (s.rev ? '<span class="flip-tag">반대</span>' : '<span class="tm">' + hhmm(s.at) + '</span>') +
+        (s.rev ? '' : '<button class="sdel" aria-label="이 단계 지우기">✕</button>');
+      if (!s.rev){
+        li.querySelector(".sdel").addEventListener("click", function(ev){
+          arm(ev.currentTarget, "✕?", function(){
+            drop(s.key);
+            renderRoute();
+            toast("마지막 기록을 지웠어요.");
+          });
+        });
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function revList(){
+    return steps().slice().reverse().map(function(s){
+      return { t: FLIP[s.t], orig: s.t, at: s.at, rev: true };
+    });
+  }
+
+  function renderReverse(){
+    var rev = revList();
+    var total = rev.length;
+    if (!total){ return; }
+    var done = revIdx >= total;
+    var badge = $("#revBadge"), cnt = $("#revCount");
+    badge.textContent = "되돌아가기 · " + startLabel();
+    cnt.textContent = (done ? total : (revIdx + 1)) + " / " + total;
+
+    if (done){
+      $("#revGlyph").textContent = "🏁";
+      $("#revDir").textContent = "도착!";
+      $("#revSub").textContent = startLabel() + "까지 되돌아왔어요. 여기서부터는 익숙한 길이에요.";
+      $("#revNote").textContent = total + "단계 모두 되돌아왔어요.";
+      $("#revNext").hidden = true;
+      $("#revPrev").hidden = false;
+      $("#revPrev").textContent = "← 마지막 단계";
+    } else {
+      var s = rev[revIdx];
+      $("#revGlyph").textContent = STEP[s.t].g;
+      $("#revDir").textContent = STEP[s.t].label;
+      $("#revSub").textContent = (s.t === s.orig)
+        ? "왔을 때도 직진이었어요. 그대로 쭉 가세요."
+        : "왔을 때는 " + STEP[s.orig].label + " — 이제 반대로 " + STEP[s.t].label + " 하세요.";
+      $("#revNote").textContent = "남은 " + (total - revIdx) + "단계 · " + startLabel() + "까지";
+      $("#revNext").hidden = false;
+      $("#revPrev").hidden = false;
+      $("#revNext").textContent = (revIdx === total - 1) ? "도착 확인" : "다음 →";
+    }
+    renderSteps();
+  }
+
+  $$("#stepPad .padbtn").forEach(function(b){
+    b.addEventListener("click", function(){
+      b.classList.remove("pulse");
+      void b.offsetWidth;
+      b.classList.add("pulse");
+      addStep(b.getAttribute("data-step"));
+    });
+  });
+
+  $("#btnReverse").addEventListener("click", function(){
+    var list = steps();
+    if (!list.length){ toast("먼저 걸어온 길을 기록해 주세요."); return; }
+    revOn = true; revIdx = 0;
+    $("#revPanel").hidden = false;
+    $("#btnReverse").hidden = true;
+    renderRoute();
+    $("#revPanel").scrollIntoView({ behavior:"smooth", block:"center" });
+    toast("거꾸로 안내를 시작해요. 왔던 방향의 반대로 알려드릴게요.");
+  });
+
+  $("#revNext").addEventListener("click", function(){
+    var total = steps().length;
+    if (revIdx < total) revIdx++;
+    renderReverse();
+  });
+  $("#revPrev").addEventListener("click", function(){
+    if (revIdx > 0) revIdx--;
+    renderReverse();
+  });
+  $("#revStop").addEventListener("click", function(){
+    revOn = false; revIdx = 0;
+    $("#revPanel").hidden = true;
+    $("#btnReverse").hidden = false;
+    renderRoute();
+    toast("되돌아가기 안내를 끝냈어요.");
+  });
+
+  $("#btnUndo").addEventListener("click", function(){
+    var list = steps();
+    if (!list.length) return;
+    var last = list[list.length - 1];
+    arm(this, "지울까?", function(){
+      drop(last.key);
+      if (revOn){ revOn = false; revIdx = 0; $("#revPanel").hidden = true; }
+      renderRoute();
+      toast("마지막 기록을 지웠어요.");
+    });
+  });
+  $("#btnClearRoute").addEventListener("click", function(){
+    var list = steps();
+    if (!list.length) return;
+    arm(this, "전부 지울까?", function(){
+      list.forEach(function(s){ drop(s.key); });
+      revOn = false; revIdx = 0;
+      $("#revPanel").hidden = true;
+      renderRoute();
+      toast("발자국 기록을 모두 지웠어요.");
+    });
+  });
+
+  /* ---------- 나침반 눈금 ---------- */
+  (function buildRose(){
+    var svg = $("#rose");
+    if (!svg) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var cx = 100, cy = 100;
+    for (var deg = 0; deg < 360; deg += 5){
+      var major = deg % 45 === 0;
+      var mid = deg % 15 === 0;
+      var r1 = 93, r2 = major ? 79 : (mid ? 84 : 88);
+      var line = document.createElementNS(NS, "line");
+      var rad = (deg - 90) * Math.PI / 180;
+      line.setAttribute("x1", cx + Math.cos(rad) * r1);
+      line.setAttribute("y1", cy + Math.sin(rad) * r1);
+      line.setAttribute("x2", cx + Math.cos(rad) * r2);
+      line.setAttribute("y2", cy + Math.sin(rad) * r2);
+      line.setAttribute("stroke", "currentColor");
+      line.setAttribute("stroke-width", major ? 3.4 : (mid ? 2 : 1.2));
+      line.setAttribute("stroke-linecap", "round");
+      line.setAttribute("opacity", major ? ".85" : (mid ? ".55" : ".3"));
+      svg.appendChild(line);
+    }
+    svg.style.color = "var(--dial-line)";
+    var labels = [["북", 0, 62], ["동", 90, 62], ["남", 180, 62], ["서", 270, 62]];
+    labels.forEach(function(L){
+      var t = document.createElementNS(NS, "text");
+      var rad = (L[1] - 90) * Math.PI / 180;
+      t.setAttribute("x", cx + Math.cos(rad) * L[2]);
+      t.setAttribute("y", cy + Math.sin(rad) * L[2] + 7);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("font-size", "17");
+      t.setAttribute("font-weight", "800");
+      t.setAttribute("fill", L[0] === "북" ? "var(--stop)" : "var(--ink-3)");
+      t.textContent = L[0];
+      svg.appendChild(t);
+    });
+    var ring = document.createElementNS(NS, "circle");
+    ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("r", "97");
+    ring.setAttribute("fill", "none");
+    ring.setAttribute("stroke", "currentColor");
+    ring.setAttribute("stroke-width", "1");
+    ring.setAttribute("opacity", ".5");
+    svg.appendChild(ring);
+  })();
+
+  /* ---------- 시작 ---------- */
+  buildPinTypes();
+  renderLoc();
+  renderPins();
+  renderMap();
+  renderMemos();
+  renderStart();
+  renderRoute();
+})();
+</script>
+</body>
+</html>
