@@ -2051,6 +2051,7 @@
     var badge = $("#revBadge"), cnt = $("#revCount");
     badge.textContent = "되돌아가기 · " + startLabel();
     cnt.textContent = (done ? total : (revIdx + 1)) + " / " + total;
+    $("#revPrev").disabled = (revIdx === 0);
 
     if (done){
       $("#revGlyph").textContent = "🏁";
@@ -2060,6 +2061,7 @@
       $("#revNext").hidden = true;
       $("#revPrev").hidden = false;
       $("#revPrev").textContent = "← 마지막 단계";
+      $("#revPrev").disabled = false;
     } else {
       var s = rev[revIdx];
       $("#revGlyph").textContent = STEP[s.t].g;
@@ -2070,6 +2072,7 @@
       $("#revNote").textContent = "남은 " + (total - revIdx) + "단계 · " + startLabel() + "까지";
       $("#revNext").hidden = false;
       $("#revPrev").hidden = false;
+      $("#revPrev").textContent = "← 이전";
       $("#revNext").textContent = (revIdx === total - 1) ? "도착 확인" : "다음 →";
     }
     renderSteps();
