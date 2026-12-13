@@ -253,23 +253,31 @@
   .map-empty{padding:18px 15px; text-align:center}
   .map-empty .big{font-size:34px; line-height:1}
   .map-empty p{font-size:13.5px; color:var(--ink-2); margin:9px 0 12px; line-height:1.45}
-  .map-stage-wrap{
-    padding:10px; text-align:center;
+  .map-view{
+    position:relative; width:100%; height:min(58vh,430px); min-height:180px;
+    overflow:hidden; touch-action:none; cursor:grab;
+    -webkit-user-select:none; user-select:none;
     background:
       linear-gradient(var(--line-2) 1px, transparent 1px) 0 0/22px 22px,
       linear-gradient(90deg, var(--line-2) 1px, transparent 1px) 0 0/22px 22px,
       var(--field);
     border-bottom:1px solid var(--line-2);
   }
-  .map-stage{position:relative; display:inline-block; max-width:100%; line-height:0; vertical-align:top}
-  .map-stage > img{
-    display:block; width:auto; height:auto; max-width:100%; max-height:min(58vh,430px);
-    border-radius:12px; box-shadow:0 8px 20px -12px rgba(0,0,0,.5);
+  .map-view.dragging{cursor:grabbing}
+  .map-img{
+    position:absolute; left:0; top:0; transform-origin:0 0;
+    will-change:transform; pointer-events:none; border-radius:3px;
+    box-shadow:0 8px 20px -12px rgba(0,0,0,.5); -webkit-user-drag:none;
   }
-  .pin-layer{position:absolute; inset:0; border-radius:12px; cursor:crosshair}
-  .mpin{position:absolute; width:0; height:0; display:block}
+  .map-links{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; z-index:1}
+  .route-dash{animation:rdash 1.8s linear infinite}
+  @keyframes rdash{to{stroke-dashoffset:-32}}
+  @media (prefers-reduced-motion: reduce){ .route-dash{animation:none} }
+  .pin-layer{position:absolute; inset:0; z-index:2}
+  .mpin{position:absolute; left:0; top:0; width:0; height:0; display:block; z-index:2; touch-action:none}
+  .mpin .hit{position:absolute; left:-21px; top:-44px; width:42px; height:46px; border-radius:14px}
   .mpin .dotw{
-    position:absolute; left:50%; bottom:0; width:26px; height:26px;
+    position:absolute; left:0; bottom:0; width:28px; height:28px;
     display:grid; place-items:center;
     background:var(--pc,#8A5A2B);
     border:2px solid #fff;
@@ -279,13 +287,67 @@
   }
   .mpin .dotw i{transform:rotate(45deg); font-style:normal; font-size:13px; line-height:1}
   .mpin .cap{
-    position:absolute; left:50%; bottom:40px; transform:translateX(-50%);
-    max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    position:absolute; left:0; bottom:42px; transform:translateX(-50%);
+    max-width:132px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     background:rgba(14,17,21,.86); color:#fff; font-size:10.5px; font-weight:800;
     padding:2px 7px; border-radius:999px; opacity:0; transition:opacity .12s ease;
+    pointer-events:none;
   }
-  .mpin.sel .cap{opacity:1}
+  .mpin.sel{z-index:3}
+  .mpin.drag{z-index:4}
+  .mpin.sel .cap,.mpin.onroute .cap{opacity:1}
   .mpin.sel .dotw{box-shadow:0 0 0 3px rgba(245,163,0,.75), 0 4px 10px rgba(0,0,0,.4)}
+  .mpin.drag .dotw{box-shadow:0 0 0 4px rgba(245,163,0,.9), 0 6px 14px rgba(0,0,0,.5); transform:translateX(-50%) rotate(-45deg) scale(1.1)}
+  .mpin.from .dotw{box-shadow:0 0 0 4px rgba(11,122,86,.8), 0 4px 10px rgba(0,0,0,.4)}
+  .mpin.to .dotw{box-shadow:0 0 0 4px rgba(201,56,42,.8), 0 4px 10px rgba(0,0,0,.4)}
+  .map-zoom{
+    position:absolute; right:8px; bottom:8px; z-index:5;
+    display:flex; align-items:center; gap:2px; padding:3px;
+    border-radius:14px; background:rgba(20,24,30,.74); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.16);
+  }
+  .map-zoom button{
+    min-width:34px; height:34px; border-radius:9px; color:#fff;
+    font-size:16px; font-weight:800; display:grid; place-items:center;
+  }
+  .map-zoom button:active{background:rgba(255,255,255,.18)}
+  .map-zoom b{min-width:38px; text-align:center; font-size:10.5px; font-weight:800; color:#E7EBF1; font-variant-numeric:tabular-nums}
+  .map-hint{
+    position:absolute; left:8px; top:8px; z-index:5; max-width:calc(100% - 16px);
+    padding:5px 10px; border-radius:999px; font-size:11.5px; font-weight:700;
+    background:rgba(20,24,30,.74); color:#F1F3F6; border:1px solid rgba(255,255,255,.14);
+    backdrop-filter:blur(6px); pointer-events:none; transition:opacity .4s ease;
+  }
+  .map-hint.off{opacity:0}
+  .map-cross{
+    position:absolute; z-index:4; width:46px; height:46px; margin:-23px 0 0 -23px;
+    pointer-events:none; border-radius:50%;
+    border:2px solid var(--amber); box-shadow:0 0 0 2px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.5);
+  }
+  .map-cross::before,.map-cross::after{content:""; position:absolute; background:var(--amber); box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  .map-cross::before{left:50%; top:-9px; bottom:-9px; width:2px; margin-left:-1px}
+  .map-cross::after{top:50%; left:-9px; right:-9px; height:2px; margin-top:-1px}
+  .map-mini{
+    position:absolute; left:8px; bottom:8px; z-index:6;
+    display:flex; align-items:flex-end; gap:6px; padding:5px;
+    border-radius:14px; background:rgba(20,24,30,.78); backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.16);
+  }
+  .mmini-pad{display:grid; grid-template-columns:repeat(3,30px); grid-template-rows:repeat(3,26px); gap:2px}
+  .mmini-pad button{border-radius:7px; background:rgba(255,255,255,.12); color:#fff; font-size:11px; font-weight:800}
+  .mmini-pad button:active{background:rgba(255,255,255,.26)}
+  .mmini-pad button.c{background:var(--amber); color:#1A1200; font-size:9.5px}
+  .mmini-pad button[data-nudge="u"]{grid-area:1/2}
+  .mmini-pad button[data-nudge="l"]{grid-area:2/1}
+  .mmini-pad button.c{grid-area:2/2}
+  .mmini-pad button[data-nudge="r"]{grid-area:2/3}
+  .mmini-pad button[data-nudge="d"]{grid-area:3/2}
+  .mmini-act{display:flex; flex-direction:column; gap:4px}
+  .mmini-act button{
+    min-width:52px; height:37px; border-radius:9px; font-size:11.5px; font-weight:800;
+    background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.18);
+  }
+  .mmini-act button.drop{background:var(--go); color:#fff; border-color:transparent}
   .map-tools{padding:11px 13px 12px}
   .map-tip{font-size:12.5px; color:var(--ink-2); line-height:1.45}
   .map-tip b{color:var(--ink)}
@@ -319,6 +381,37 @@
   .map-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px 11px; border-top:1px solid var(--line-2)}
   .map-foot small{font-size:12px; color:var(--ink-3)}
   .map-foot .set{display:flex; gap:6px; flex:0 0 auto}
+
+  /* 배치도 정밀 도구 */
+  .map-mode{display:flex; gap:6px; margin-top:9px}
+  .seg{
+    flex:1; min-height:40px; border-radius:12px; font-size:12.5px; font-weight:800;
+    background:var(--field); border:1.5px solid var(--line); color:var(--ink-2);
+  }
+  .seg:active{transform:scale(.98)}
+  .seg.on{background:var(--ink); border-color:var(--ink); color:var(--card)}
+  @media (prefers-color-scheme: dark){ .seg.on{color:#12151A} }
+  .placer{margin-top:10px; padding:11px; border-radius:16px; background:var(--amber-soft); border:1.5px solid rgba(245,163,0,.55)}
+  .pl-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+  .pl-head b{font-size:13.5px; font-weight:800; color:var(--amber-ink)}
+  .pl-head span{font-size:11px; font-weight:700; color:var(--ink-3); font-variant-numeric:tabular-nums}
+  .pl-sub{font-size:12px; color:var(--ink-2); line-height:1.4; margin:4px 0 9px}
+  .pl-sub b{color:var(--ink)}
+  .pl-row{display:flex; gap:6px}
+  .pl-row .btn{flex:1; min-height:38px; font-size:12.5px; padding:6px 8px}
+  .coord{display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:11px; font-weight:700; color:var(--ink-3); font-variant-numeric:tabular-nums}
+  .pe-nudge{display:flex; gap:5px; margin:0 0 7px}
+  .pe-nudge button{flex:1; min-height:34px; border-radius:9px; background:var(--card); border:1px solid var(--line); font-size:13px; font-weight:800; color:var(--ink-2)}
+  .pe-nudge button:active{transform:scale(.95)}
+  .route-chip{
+    display:flex; align-items:center; gap:7px; margin-top:9px; padding:8px 10px;
+    border-radius:13px; background:var(--card-2); border:1px dashed var(--line);
+    font-size:12px; font-weight:800; color:var(--ink-3); flex-wrap:wrap;
+  }
+  .route-chip .from{color:var(--go)}
+  .route-chip .to{color:var(--stop)}
+  .route-chip .rc-fit{margin-left:auto; font-size:11.5px; font-weight:800; color:var(--blue); text-decoration:underline; text-underline-offset:2px}
+  .route-chip .rc-x{font-size:12px; font-weight:800; color:var(--ink-3); padding:0 2px}
 
   /* ---------- 사진 메모 ---------- */
   .shoot{
@@ -409,25 +502,39 @@
   .route-bar button{font-size:12px; font-weight:800; color:var(--ink-3)}
   .route-bar button:disabled{opacity:.4}
 
-  .steps{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; max-height:260px; overflow:auto; -webkit-overflow-scrolling:touch}
+  .steps{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; max-height:330px; overflow:auto; -webkit-overflow-scrolling:touch}
   .steps li{
-    display:flex; align-items:center; gap:9px; padding:8px 9px;
     border-radius:12px; background:var(--card-2); border:1px solid var(--line-2);
     font-size:13.5px; font-weight:700;
   }
+  .steps li > .row{display:flex; align-items:center; gap:9px; padding:8px 9px}
   .steps .n{
     flex:0 0 22px; width:22px; height:22px; border-radius:8px; background:var(--field);
     display:grid; place-items:center; font-size:11px; font-weight:800; color:var(--ink-3);
   }
   .steps .g{font-family:var(--disp); font-size:17px; width:20px; text-align:center; color:var(--ink-2); flex:0 0 20px}
-  .steps .t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .steps .t{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
+  .steps .t b{font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .steps .t small{font-size:11px; font-weight:800; color:var(--amber-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .steps .tm{font-size:11px; color:var(--ink-3); font-weight:600; flex:0 0 auto}
+  .steps .snote{width:26px; height:26px; border-radius:8px; flex:0 0 26px; font-size:12px; color:var(--ink-3); background:var(--field); border:1px solid var(--line-2)}
+  .steps .snote.has{color:var(--amber-ink); background:var(--amber-soft); border-color:rgba(245,163,0,.4)}
   .steps .sdel{font-size:12px; color:var(--ink-3); width:26px; height:26px; border-radius:8px; flex:0 0 26px}
   .steps li.flip{background:var(--stop-soft); border-color:rgba(201,56,42,.3)}
   .steps li.flip .g{color:var(--stop)}
   .steps li.now{outline:2px solid var(--stop); outline-offset:-2px}
   .steps li.past{opacity:.5}
+  .steps li.fresh{box-shadow:0 0 0 2px rgba(245,163,0,.45)}
   .steps .flip-tag{font-size:10px; font-weight:800; color:var(--stop); border:1px solid currentColor; border-radius:999px; padding:0 5px; flex:0 0 auto}
+  .steps .note-edit{display:flex; gap:6px; padding:0 9px 9px 40px; flex-wrap:wrap}
+  .steps .note-edit input{
+    flex:1 1 120px; min-width:0; min-height:34px; padding:6px 9px;
+    border-radius:9px; border:1px solid var(--line); background:var(--card); font-size:12.5px;
+  }
+  .steps .note-edit input:focus{outline:2px solid var(--amber); outline-offset:1px}
+  .steps .note-edit .nbtn{min-height:34px; padding:6px 10px; border-radius:9px; font-size:12px; font-weight:800; background:var(--card); border:1px solid var(--line); color:var(--ink-2)}
+  .steps .note-edit .qk{display:flex; gap:4px; flex-wrap:wrap; width:100%}
+  .steps .note-edit .qk button{font-size:10.5px; font-weight:700; padding:3px 7px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink-2)}
   .steps-empty{font-size:12.5px; color:var(--ink-3); line-height:1.45; margin:0}
 
   .rev{
@@ -436,8 +543,16 @@
     padding:13px;
   }
   .rev-head{display:flex; align-items:center; justify-content:space-between; font-size:11.5px; font-weight:800; color:var(--stop); letter-spacing:.03em; text-transform:uppercase}
-  .rev-arrow{font-family:var(--disp); font-size:76px; line-height:1; text-align:center; color:var(--ink); margin:2px 0 0}
+  .rev-prog{height:9px; border-radius:99px; background:var(--field); border:1px solid var(--line); overflow:hidden; margin-top:9px}
+  .rev-prog i{display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg, var(--go), var(--amber)); transition:width .24s ease}
+  .rev-arrow{font-family:var(--disp); font-size:80px; line-height:1; text-align:center; color:var(--ink); margin:4px 0 0}
   .rev-dir{text-align:center; font-size:24px; font-weight:850; letter-spacing:-.02em; line-height:1.15}
+  .rev-memo{
+    margin:9px auto 0; max-width:100%; padding:8px 11px; border-radius:13px;
+    background:var(--card); border:1px dashed var(--line);
+    font-size:13px; font-weight:800; text-align:center; word-break:keep-all; line-height:1.4;
+  }
+  .rev-memo.none{font-size:12px; font-weight:700; color:var(--ink-3)}
   .rev-sub{text-align:center; font-size:13px; color:var(--ink-2); margin-top:5px; line-height:1.45; word-break:keep-all}
   .rev-note{text-align:center; font-size:11.5px; color:var(--ink-3); margin-top:6px}
   .rev-nav{display:grid; grid-template-columns:1fr 1.25fr; gap:8px; margin-top:12px}
@@ -486,9 +601,19 @@
     content:""; position:absolute; left:50%; top:100%; transform:translateX(-50%);
     border:5px solid transparent; border-top-color:var(--amber);
   }
-  .dist-big{text-align:center; font-size:34px; font-weight:850; letter-spacing:-.03em; line-height:1.1}
+  .dist-big{text-align:center; font-size:36px; font-weight:850; letter-spacing:-.03em; line-height:1.1}
   .dist-sub{text-align:center; font-size:14.5px; font-weight:700; color:var(--ink-2); margin-top:3px}
-  .dist-meta{text-align:center; font-size:12.5px; color:var(--ink-3); margin-top:6px; line-height:1.4}
+  .dist-meta{text-align:center; font-size:12px; color:var(--ink-3); margin-top:6px; line-height:1.4}
+  .c-clock{text-align:center; margin:0 auto 2px; display:flex; flex-direction:column; gap:1px; align-items:center}
+  .c-clock b{font-family:var(--disp); font-size:30px; font-weight:400; letter-spacing:.01em; line-height:1.15; color:var(--ink)}
+  .c-clock span{font-size:12.5px; font-weight:800; color:var(--go)}
+  .acc-badge{
+    display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+    font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; border:1px solid transparent;
+  }
+  .acc-badge.good{color:var(--go); background:var(--go-soft); border-color:rgba(11,122,86,.3)}
+  .acc-badge.mid{color:var(--amber-ink); background:var(--amber-soft); border-color:rgba(245,163,0,.4)}
+  .acc-badge.bad{color:var(--stop); background:var(--stop-soft); border-color:rgba(201,56,42,.35)}
   .sheet-note{
     margin:12px 0 0; padding:10px 12px; border-radius:13px; font-size:12.5px; line-height:1.45;
     background:var(--amber-soft); color:var(--amber-ink); border:1px solid rgba(245,163,0,.35);
@@ -608,6 +733,7 @@
   <section class="card loc" id="locCard" aria-label="내 위치">
     <div class="loc-top">
       <b>📍 내 위치</b>
+      <span class="acc-badge mid" id="locBadge" hidden>—</span>
       <button class="btn btn-sm" id="btnLoc">지금 위치 잡기</button>
     </div>
     <div class="loc-line" id="locLine">아직 위치를 안 잡았어요. 버튼을 누르면 이 폰의 현재 자리를 확인해요.</div>
@@ -684,8 +810,10 @@
           <span id="revBadge">되돌아가기 안내</span>
           <span id="revCount">0 / 0</span>
         </div>
+        <div class="rev-prog"><i id="revBar"></i></div>
         <div class="rev-arrow" id="revGlyph">🏁</div>
         <div class="rev-dir" id="revDir">출발지까지</div>
+        <div class="rev-memo" id="revMemo">—</div>
         <div class="rev-sub" id="revSub">왔던 방향의 반대로 안내해요.</div>
         <div class="rev-note" id="revNote"></div>
         <div class="rev-nav">
@@ -759,16 +887,57 @@
         </div>
 
         <div id="mapHas" hidden>
-          <div class="map-stage-wrap">
-            <div class="map-stage" id="mapStage">
-              <img id="mapImg" alt="사내 배치도">
-              <div class="pin-layer" id="pinLayer" role="button" tabindex="0" aria-label="배치도에 핀 찍기"></div>
+          <div class="map-view" id="mapView" role="application" aria-label="사내 배치도. 끌어서 이동하고 두 손가락으로 확대하며, 탭해서 핀을 찍어요.">
+            <img id="mapImg" class="map-img" alt="사내 배치도" draggable="false">
+            <svg class="map-links" id="mapLinks" aria-hidden="true"></svg>
+            <div class="pin-layer" id="pinLayer"></div>
+            <div class="map-cross" id="mapCross" hidden></div>
+            <div class="map-mini" id="mapMini" hidden>
+              <div class="mmini-pad">
+                <button data-nudge="u" type="button" aria-label="위로">▲</button>
+                <button data-nudge="l" type="button" aria-label="왼쪽">◀</button>
+                <button class="c" id="miniStep" type="button" aria-label="이동 폭 바꾸기">1%</button>
+                <button data-nudge="r" type="button" aria-label="오른쪽">▶</button>
+                <button data-nudge="d" type="button" aria-label="아래">▼</button>
+              </div>
+              <div class="mmini-act">
+                <button class="drop" data-pl="drop" type="button">찍기</button>
+                <button data-pl="cancel" type="button" aria-label="취소">✕</button>
+              </div>
+            </div>
+            <div class="map-hint" id="mapHint">끌어서 이동 · 두 손가락으로 확대</div>
+            <div class="map-zoom">
+              <button id="zoomOut" type="button" aria-label="축소">−</button>
+              <b id="zoomPct">100%</b>
+              <button id="zoomIn" type="button" aria-label="확대">+</button>
+              <button id="zoomFit" type="button" aria-label="화면에 맞추기" style="font-size:11.5px;min-width:44px">맞춤</button>
             </div>
           </div>
           <div class="map-tools">
-            <div class="map-tip">👆 <b>도면을 탭</b>하면 핀이 찍혀요. 먼저 찍을 핀 종류를 고르세요.</div>
+            <div class="map-tip" id="mapTip">👆 <b>도면을 탭</b>하면 핀이 찍혀요. 두 손가락으로 확대하고, 끌어서 옮겨 보세요.</div>
             <div class="chips pin-chips" id="pinTypes"></div>
-            <div class="mpills-h" id="mapPinsHead" hidden>찍어둔 핀 · 탭하면 이름·메모 수정</div>
+            <div class="map-mode">
+              <button class="seg on" id="segTap" type="button">👆 바로 찍기</button>
+              <button class="seg" id="segPrecise" type="button">🎯 정밀 찍기</button>
+            </div>
+            <div class="placer" id="placer" hidden>
+              <div class="pl-head"><b>🎯 십자선 위치</b><span id="plCoord">x 50.0% · y 50.0%</span></div>
+              <p class="pl-sub">지도 위 <b>▲◀▶▼</b>로 조금씩 옮기고, 가운데 <b>1%</b>를 누르면 이동 폭이 바뀝니다.</p>
+              <div class="pl-row">
+                <button class="btn btn-sm" id="plStep" type="button">이동 폭 1.0%</button>
+                <button class="btn btn-sm btn-go" data-pl="drop" type="button">여기 찍기</button>
+                <button class="btn btn-sm" data-pl="cancel" type="button">취소</button>
+              </div>
+            </div>
+            <div class="route-chip" id="routeChip" hidden>
+              <span>🧭</span>
+              <span class="from" id="rcFrom">출발</span>
+              <span>→</span>
+              <span class="to" id="rcTo">도착</span>
+              <button class="rc-fit" id="rcFit" type="button">두 핀 맞춤</button>
+              <button class="rc-x" id="rcClear" type="button" aria-label="동선 지우기">✕</button>
+            </div>
+            <div class="mpills-h" id="mapPinsHead" hidden>찍어둔 핀 · 탭하면 이름·메모 수정, 꾱으면 이동</div>
             <div class="mpills" id="mapPins"></div>
           </div>
           <div class="pin-editor" id="pinEditor" hidden>
@@ -779,9 +948,20 @@
             </div>
             <input id="peName" type="text" maxlength="18" placeholder="이름 (예: 내 차)" enterkeyhint="done" autocomplete="off">
             <input id="peNote" type="text" maxlength="40" placeholder="메모 (예: 3번 기둥 옆)" enterkeyhint="done" autocomplete="off">
+            <div class="coord" id="peCoord">x 50.0% · y 50.0%</div>
+            <div class="pe-nudge" id="peNudge">
+              <button data-pn="u" type="button" aria-label="0.5% 위로">▲</button>
+              <button data-pn="l" type="button" aria-label="0.5% 왼쪽">◀</button>
+              <button data-pn="r" type="button" aria-label="0.5% 오른쪽">▶</button>
+              <button data-pn="d" type="button" aria-label="0.5% 아래로">▼</button>
+            </div>
             <div class="pe-row">
               <button class="btn btn-go" id="peSave" type="button">저장</button>
               <button class="btn danger" id="peDel" type="button">핀 지우기</button>
+            </div>
+            <div class="pe-row" style="margin-top:7px">
+              <button class="btn" id="peFrom" type="button">🟢 여기서 출발</button>
+              <button class="btn" id="peTo" type="button">🔴 여기로 도착</button>
             </div>
           </div>
           <div class="map-foot">
@@ -883,9 +1063,12 @@
       </div>
     </div>
   </div>
+  <div class="c-clock" id="cClock" hidden></div>
   <div class="dist-big" id="cDist">위치 확인 중…</div>
   <div class="dist-sub" id="cSub">잠시만요</div>
   <div class="dist-meta" id="cMeta">—</div>
+  <div class="dist-meta" id="cAccRow"><span class="acc-badge mid" id="cAcc">정확도 확인 중</span></div>
+  <div class="sheet-note" id="cGpsNote" hidden></div>
   <div class="sheet-note" id="cNote" hidden></div>
   <div class="sheet-row">
     <button class="btn" id="cPerm" hidden>📱 폰 나침반 켜기</button>
@@ -918,7 +1101,7 @@
   var K = {
     car:"fc_pin_car", gate:"fc_pin_gate", work:"fc_pin_work",
     map:"fc_map_photo", mapAt:"fc_map_at", mapSize:"fc_map_size",
-    routeStart:"fc_route_start"
+    routeStart:"fc_route_start", mapRoute:"fc_map_route"
   };
   var BUILTIN = [
     { id:"car",  key:K.car,  icon:"🚗", name:"내 차 위치",  sub:"주차한 자리" },
@@ -959,6 +1142,17 @@
   var revOn = false;
   var revIdx = 0;
   var fbShown = false;
+
+  /* 배치도 확대·이동·정밀 핀 상태 */
+  var MP = { s:1, tx:0, ty:0, fitW:0, fitH:0, vw:0, vh:0, ready:false };
+  var MAP_MIN = 1, MAP_MAX = 5;
+  var preciseMode = false;   // 정밀 찍기 모드
+  var pendingPt = null;      // {x,y} 정밀 찍기 대기 좌표
+  var plStepPct = 1.0;       // 정밀 찍기 이동 폭(%)
+  var routeSel = null;       // { from:key, to:key } 배치도 동선
+  var dragEl = null;         // 핀 끌기 상태
+  var freshStep = null;      // 방금 추가한 발자국 키
+  var headRaw = null, headSmooth = null, compassAcc = null;
 
   function toast(msg){
     var t = $("#toast");
@@ -1095,21 +1289,64 @@
     if (e && e.message === "noloc") return "이 기기에서는 위치를 쓸 수 없어요.";
     return "위치를 못 잡았어요. 잠시 뒤 다시 눌러 주세요.";
   }
-  function remember(p){
-    pos = {
-      lat: p.coords.latitude, lng: p.coords.longitude,
-      acc: Math.round(p.coords.accuracy || 0), at: Date.now()
+  function accInfo(acc){
+    if (!(acc >= 0)) return { txt:"정확도 확인 중", cls:"mid" };
+    if (acc <= 15) return { txt:"±" + acc + "m 정밀", cls:"good" };
+    if (acc <= 50) return { txt:"±" + acc + "m 보통", cls:"mid" };
+    return { txt:"±" + acc + "m 실내 흐림", cls:"bad" };
+  }
+
+  var lastGlitchAt = 0;
+  /* 저정확도 좌표가 갑자기 멀리 튀면 버린다. 정밀(±25m 이내) 좌표는 그대로 받는다. */
+  function offerFix(coords){
+    if (!coords) return false;
+    var cand = {
+      lat: coords.latitude, lng: coords.longitude,
+      acc: Math.round(coords.accuracy || 0), at: Date.now()
     };
+    if (pos){
+      var d = haversine(pos, cand);
+      var dt = Math.max(1000, cand.at - (pos.at || cand.at));
+      var walk = 2.5 * dt / 1000;          // 걷는 속도로 간 거리
+      var precise = cand.acc <= 25;
+      if (d > 120 + walk && !precise){
+        pos.rej = (pos.rej || 0) + 1;
+        if (pos.rej < 3){
+          if (Date.now() - lastGlitchAt > 15000){
+            lastGlitchAt = Date.now();
+            toast("📍 위치가 " + Math.round(d) + "m 튀어서 무시했어요 (신호 ±" + cand.acc + "m)");
+          }
+          renderLoc();
+          return false;
+        }
+      }
+    }
+    cand.rej = 0;
+    pos = cand;
     renderLoc();
     renderPins();
+    return true;
   }
+
+  function remember(p){
+    return offerFix(p.coords);
+  }
+
   function renderLoc(){
-    var line = $("#locLine");
+    var line = $("#locLine"), badge = $("#locBadge");
     if (!pos){
       line.innerHTML = "아직 위치를 안 잡았어요. 버튼을 누르면 이 폰의 현재 자리를 확인해요.";
+      if (badge) badge.hidden = true;
       return;
     }
-    line.innerHTML = "현재 자리 확인됨 · 정확도 <b>±" + (pos.acc || 0) + "m</b> · " + ago(new Date(pos.at).toISOString());
+    var a = accInfo(pos.acc);
+    if (badge){
+      badge.hidden = false;
+      badge.className = "acc-badge " + a.cls;
+      badge.textContent = a.txt;
+    }
+    line.innerHTML = "현재 자리 확인됨 · " + ago(new Date(pos.at).toISOString()) +
+      (pos.rej ? ' · <b style="color:var(--stop)">튐 ' + pos.rej + "회 무시</b>" : "");
   }
 
   /* ---------- GPS 없이 폴백 ---------- */
@@ -1367,6 +1604,9 @@
     $("#cSub").textContent = "지금 서 있는 자리를 잡는 중이에요";
     $("#cMeta").textContent = "정확도를 위해 잠시만 기다려 주세요";
     $("#cNote").hidden = true;
+    $("#cClock").hidden = true;
+    var gn = $("#cGpsNote"); if (gn){ gn.hidden = true; gn.textContent = ""; }
+    var cb = $("#cAcc"); if (cb){ cb.className = "acc-badge mid"; cb.textContent = "정확도 확인 중"; }
     renderSheetLinks(pin);
 
     var permBtn = $("#cPerm");
@@ -1432,9 +1672,7 @@
     stopWatch();
     if (!navigator.geolocation) return;
     watchId = navigator.geolocation.watchPosition(function(p){
-      pos = { lat:p.coords.latitude, lng:p.coords.longitude,
-              acc:Math.round(p.coords.accuracy||0), at:Date.now() };
-      renderLoc();
+      offerFix(p.coords);
       updateCompass();
     }, function(){}, { enableHighAccuracy:true, maximumAge:4000, timeout:20000 });
   }
@@ -1445,26 +1683,72 @@
     watchId = null;
   }
 
+  /* ---------- 안내 시트: 방향·거리 ---------- */
+  function clockOf(deg){
+    var d = ((deg % 360) + 360) % 360;
+    var h = Math.round(d / 30) % 12;
+    return h === 0 ? 12 : h;
+  }
+  function turnOf(rel){
+    var r = Math.abs(rel);
+    if (r <= 18) return { g:"⬆", t:"정면" };
+    if (r <= 60) return rel < 0 ? { g:"↖", t:"왼쪽 " + Math.round(r) + "°" } : { g:"↗", t:"오른쪽 " + Math.round(r) + "°" };
+    if (r <= 118) return rel < 0 ? { g:"⬅", t:"왼쪽으로 꺾기" } : { g:"➡", t:"오른쪽으로 꺾기" };
+    if (r <= 160) return rel < 0 ? { g:"↙", t:"왼쪽 뒤" } : { g:"↘", t:"오른쪽 뒤" };
+    return { g:"⬇", t:"뒤쪽" };
+  }
+
+  var compassRaf = false;
+  function scheduleCompass(){
+    if (compassRaf) return;
+    compassRaf = true;
+    requestAnimationFrame(function(){ compassRaf = false; updateCompass(); });
+  }
+
   function updateCompass(){
     if (!active || !pos) return;
     var d = haversine(pos, active);
     var brg = bearingTo(pos, active);
     var card = cardOf(brg);
-    var az = Math.round(brg);
+    var acc = accInfo(pos.acc);
+    var haveHeading = headingOn && heading != null;
 
-    if (d < 12){
-      $("#cDist").textContent = "거의 도착";
-      $("#cSub").textContent = "반경 12m 안이에요 · " + card + "쪽";
+    $("#cDist").textContent = d < 12 ? "거의 도착" : distText(d);
+
+    var clock = $("#cClock");
+    if (haveHeading){
+      var rel = ((brg - heading + 540) % 360) - 180;
+      var tn = turnOf(rel);
+      clock.hidden = false;
+      clock.innerHTML = "<b>" + tn.g + " " + clockOf(rel) + "시 방향</b><span>" + tn.t + "</span>";
+      $("#cSub").textContent = (d < 12 ? "반경 12m 안이에요" : walkText(d)) + " · " + card + "쪽";
     } else {
-      $("#cDist").textContent = distText(d);
-      $("#cSub").textContent = card + " 방향 · " + walkText(d);
+      clock.hidden = false;
+      clock.innerHTML = "<b>🧭 " + card + " 방향</b><span>폰 나침반을 켜면 시계 방향으로 알려드려요</span>";
+      $("#cSub").textContent = d < 12 ? "반경 12m 안이에요" : walkText(d) + " · 화면 위가 북쪽";
     }
-    $("#cMeta").textContent = "방위 " + az + "° · 정확도 ±" + (pos.acc || 0) + "m · " +
-      (headingOn && heading != null ? "폰이 보는 방향 기준 화살표" : "화면 위가 북쪽 기준");
+
+    var badge = $("#cAcc");
+    if (badge){ badge.className = "acc-badge " + acc.cls; badge.textContent = acc.txt; }
+
+    $("#cMeta").textContent = "방위 " + Math.round(brg) + "° · " +
+      (haveHeading
+        ? ("폰 방향 기준" + (compassAcc != null ? " · 나침반 ±" + compassAcc + "°" : ""))
+        : "화면 위 = 북쪽") +
+      (pos.rej ? " · 튐 " + pos.rej + "회 무시" : "");
+
+    var note = $("#cGpsNote");
+    if (note){
+      var warn = acc.cls === "bad"
+        ? "실내라 위치가 ±" + pos.acc + "m로 흐려요. 배치도 핀·발자국으로 확인하는 게 정확해요."
+        : (pos.rej ? "위치가 튄 값 " + pos.rej + "건을 버리고 이전 자리 기준으로 보여줘요." : "");
+      note.textContent = warn;
+      note.hidden = !warn;
+    }
 
     var needle = $("#needle");
     var dial = $("#dial");
-    if (headingOn && heading != null){
+    if (haveHeading){
       dial.style.transform = "rotate(" + (-heading) + "deg)";
       needle.style.transform = "rotate(" + brg + "deg)";
       $("#fwd").hidden = false;
@@ -1488,21 +1772,53 @@
   $("#cStop").addEventListener("click", closeGuide);
 
   /* ---------- 나침반(방향 센서) ---------- */
+  function screenAngle(){
+    try{
+      if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
+      if (typeof window.orientation === "number") return (window.orientation + 360) % 360;
+    }catch(e){}
+    return 0;
+  }
+  /* 최단 각도로 부드럽게 따라가기 (0↔360 경계에서도 튀지 않음) */
+  function smoothAngle(cur, target, k){
+    var d = ((target - cur + 540) % 360) - 180;
+    return (cur + d * k + 360) % 360;
+  }
+
   function onOrient(e){
-    var h = null;
+    var raw = null;
     if (typeof e.webkitCompassHeading === "number" && e.webkitCompassHeading >= 0){
-      h = e.webkitCompassHeading;
+      raw = e.webkitCompassHeading;
     } else if (e.absolute && typeof e.alpha === "number" && !isNaN(e.alpha)){
-      h = (360 - e.alpha) % 360;
+      raw = (360 - e.alpha) % 360;
     }
-    if (h == null) return;
-    heading = h;
+    if (raw == null) return;
+    if (typeof e.webkitCompassAccuracy === "number" && e.webkitCompassAccuracy >= 0){
+      compassAcc = Math.round(e.webkitCompassAccuracy);
+    }
+    headRaw = raw;
+    headSmooth = (headSmooth == null) ? raw : smoothAngle(headSmooth, raw, 0.22);
+    // 화면이 가로로 돌아간 만큼 보정
+    heading = (headSmooth + screenAngle()) % 360;
     if (!headingOn){
       headingOn = true;
       $("#fwd").hidden = false;
     }
-    if (active) updateCompass();
+    if (active) scheduleCompass();
   }
+
+  function onScreenTurn(){
+    if (headSmooth == null) return;
+    heading = (headSmooth + screenAngle()) % 360;
+    if (active) scheduleCompass();
+  }
+  window.addEventListener("resize", onScreenTurn);
+  window.addEventListener("orientationchange", onScreenTurn);
+  try {
+    if (window.screen && screen.orientation && screen.orientation.addEventListener){
+      screen.orientation.addEventListener("change", onScreenTurn);
+    }
+  } catch(e){}
 
   function attachOrient(){
     window.removeEventListener("deviceorientationabsolute", onOrient, true);
@@ -1594,52 +1910,227 @@
       }
       $("#mapMeta").textContent = meta;
       renderMapPins();
+      requestAnimationFrame(function(){ mapFit(true); });
+    } else {
+      cancelPlacer();
     }
+  }
+
+  /* ---------- 배치도: 확대·이동 엔진 ---------- */
+  function mapV(){ return $("#mapView"); }
+  function clamp01(v){ return Math.min(0.988, Math.max(0.012, v)); }
+
+  function mapFit(keepCenter){
+    var view = mapV(), img = $("#mapImg");
+    if (!view || !img) return;
+    var vw = view.clientWidth, vh = view.clientHeight;
+    var nw = img.naturalWidth || 0, nh = img.naturalHeight || 0;
+    if (!vw || !vh || !nw || !nh) return;
+    var prev = (keepCenter && MP.ready) ? mapInv(vw/2, vh/2) : null;
+    // 도면 비율에 맞춰 보기 창 높이를 조정 (여백 제거)
+    var maxH = Math.min(Math.round(window.innerHeight*0.58), 430);
+    var wantH = Math.max(180, Math.min(maxH, Math.round(vw*nh/nw)));
+    if (Math.abs(vh - wantH) > 1){
+      view.style.height = wantH + "px";
+      vh = view.clientHeight;
+    }
+    var k = Math.min(vw/nw, vh/nh);
+    MP.fitW = nw*k; MP.fitH = nh*k; MP.vw = vw; MP.vh = vh; MP.ready = true;
+    if (prev && MP.s > 1.001){
+      MP.s = Math.min(MAP_MAX, Math.max(MAP_MIN, MP.s));
+      MP.tx = vw/2 - prev.x*MP.fitW*MP.s;
+      MP.ty = vh/2 - prev.y*MP.fitH*MP.s;
+    } else {
+      MP.s = 1;
+      MP.tx = (vw - MP.fitW)/2;
+      MP.ty = (vh - MP.fitH)/2;
+    }
+    mapClamp(); mapApply();
+  }
+
+  function mapClamp(){
+    var w = MP.fitW*MP.s, h = MP.fitH*MP.s;
+    if (w <= MP.vw + .5) MP.tx = (MP.vw - w)/2;
+    else MP.tx = Math.min(0, Math.max(MP.vw - w, MP.tx));
+    if (h <= MP.vh + .5) MP.ty = (MP.vh - h)/2;
+    else MP.ty = Math.min(0, Math.max(MP.vh - h, MP.ty));
+  }
+
+  function mapApply(){
+    var img = $("#mapImg");
+    if (!img || !MP.ready) return;
+    img.style.width = MP.fitW + "px";
+    img.style.height = MP.fitH + "px";
+    img.style.transform = "translate(" + MP.tx + "px," + MP.ty + "px) scale(" + MP.s + ")";
+    var pct = $("#zoomPct");
+    if (pct) pct.textContent = Math.round(MP.s*100) + "%";
+    layPins();
+  }
+
+  function mapToScreen(x, y){
+    return { sx: MP.tx + x*MP.fitW*MP.s, sy: MP.ty + y*MP.fitH*MP.s };
+  }
+  function mapInv(sx, sy){
+    var w = MP.fitW*MP.s || 1, h = MP.fitH*MP.s || 1;
+    return { x: (sx - MP.tx)/w, y: (sy - MP.ty)/h };
+  }
+
+  function layPins(){
+    var layer = $("#pinLayer");
+    if (!layer || !MP.ready) return;
+    $$(".mpin", layer).forEach(function(el){
+      var p = mapToScreen(parseFloat(el.dataset.x || "0"), parseFloat(el.dataset.y || "0"));
+      el.style.left = p.sx + "px";
+      el.style.top = p.sy + "px";
+    });
+    drawRoute();
+    placeCross();
+  }
+
+  function drawRoute(){
+    var svg = $("#mapLinks");
+    if (!svg || !MP.ready) return;
+    svg.setAttribute("viewBox", "0 0 " + MP.vw + " " + MP.vh);
+    if (!routeSel || !routeSel.from || !routeSel.to || routeSel.from === routeSel.to){
+      svg.innerHTML = "";
+      return;
+    }
+    var a = readJSON(routeSel.from), b = readJSON(routeSel.to);
+    if (!a || !b){ svg.innerHTML = ""; return; }
+    var A = mapToScreen(a.x, a.y), B = mapToScreen(b.x, b.y);
+    var dx = B.sx - A.sx, dy = B.sy - A.sy;
+    var len = Math.sqrt(dx*dx + dy*dy) || 1;
+    var ux = dx/len, uy = dy/len;
+    var ax = A.sx + ux*10, ay = A.sy - 14 + uy*10;
+    var bx = B.sx - ux*22, by = B.sy - 14 - uy*22;
+    if (len < 46){ ax = A.sx; ay = A.sy - 14; bx = B.sx; by = B.sy - 14; }
+    var dpath = "M" + ax.toFixed(1) + " " + ay.toFixed(1) + " L" + bx.toFixed(1) + " " + by.toFixed(1);
+    var tipx = bx + ux*13, tipy = by + uy*13;
+    var s2 = 10;
+    var p1x = tipx - ux*s2 - uy*s2*0.66, p1y = tipy - uy*s2 + ux*s2*0.66;
+    var p2x = tipx - ux*s2 + uy*s2*0.66, p2y = tipy - uy*s2 - ux*s2*0.66;
+    function chip(cx, cy, label, color){
+      var w = 18 + label.length*9;
+      return '<g><rect x="' + (cx - w/2) + '" y="' + (cy - 8) + '" width="' + w + '" height="16" rx="8" fill="' + color + '"/>' +
+             '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">' + label + '</text></g>';
+    }
+    svg.innerHTML =
+      '<path d="' + dpath + '" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="7" stroke-linecap="round" opacity=".75"/>' +
+      '<path d="' + dpath + '" fill="none" stroke="#F5A300" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="9 7" class="route-dash"/>' +
+      '<path d="M' + tipx + ' ' + tipy + ' L' + p1x + ' ' + p1y + ' L' + p2x + ' ' + p2y + ' Z" fill="#C9382A" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' +
+      chip(A.sx, A.sy + 15, "출발", "#0B7A56") +
+      chip(B.sx, B.sy + 15, "도착", "#C9382A");
+  }
+
+  function placeCross(){
+    var cross = $("#mapCross");
+    if (!cross) return;
+    if (!pendingPt){ cross.hidden = true; return; }
+    var p = mapToScreen(pendingPt.x, pendingPt.y);
+    cross.hidden = false;
+    cross.style.left = p.sx + "px";
+    cross.style.top = p.sy + "px";
   }
 
   function renderMapPins(){
     var layer = $("#pinLayer");
     if (!layer) return;
     layer.innerHTML = "";
-    mapPins().forEach(function(p){
+    var pins = mapPins();
+    pins.forEach(function(p){
       var t = MT[p.type] || MT.etc;
-      var el = document.createElement("button");
-      el.type = "button";
-      el.className = "mpin" + (editingPin === p.key ? " sel" : "");
-      el.style.left = (p.x * 100) + "%";
-      el.style.top = (p.y * 100) + "%";
+      var el = document.createElement("div");
+      el.className = "mpin";
+      if (editingPin === p.key) el.classList.add("sel");
+      if (routeSel && routeSel.from === p.key) el.classList.add("from", "onroute");
+      if (routeSel && routeSel.to === p.key) el.classList.add("to", "onroute");
+      el.dataset.key = p.key;
+      el.dataset.x = p.x;
+      el.dataset.y = p.y;
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
       el.style.setProperty("--pc", t.color);
-      el.setAttribute("aria-label", (p.label || t.label));
-      el.innerHTML = '<span class="dotw"><i>' + esc(t.emoji) + '</i></span>' +
+      el.setAttribute("aria-label", (p.label || t.label) + " 핀. 끌어서 옴기고, 눌러서 수정");
+      el.innerHTML = '<span class="hit"></span><span class="dotw"><i>' + esc(t.emoji) + '</i></span>' +
                      '<span class="cap">' + esc(p.label || t.label) + '</span>';
-      el.addEventListener("click", function(ev){
-        ev.stopPropagation();
-        openPinEditor(p.key);
-      });
+      bindPinDrag(el, p.key);
       layer.appendChild(el);
     });
+    layPins();
 
     var box = $("#mapPins");
     box.innerHTML = "";
-    var pins = mapPins();
     $("#mapPinsHead").hidden = !pins.length;
     pins.forEach(function(p){
       var t = MT[p.type] || MT.etc;
       var b = document.createElement("button");
       b.type = "button";
       b.className = "mpill";
+      if (routeSel && (routeSel.from === p.key || routeSel.to === p.key)) b.classList.add("rt");
       b.style.setProperty("--pc", t.color);
-      b.innerHTML = '<i></i><span>' + esc(p.label || t.label) + '</span>';
+      var mark = routeSel && routeSel.from === p.key ? "🟢 " : (routeSel && routeSel.to === p.key ? "🔴 " : "");
+      b.innerHTML = '<i></i><span>' + mark + esc(p.label || t.label) + '</span>';
       b.addEventListener("click", function(){ openPinEditor(p.key); });
       box.appendChild(b);
     });
-    if (!mapPins().length){
+    if (!pins.length){
       var s = document.createElement("p");
       s.className = "quick-note";
       s.style.margin = "0";
       s.textContent = "아직 찍은 핀이 없어요. 위에서 핀 종류를 고르고 도면에서 자리를 탭하세요.";
       box.appendChild(s);
     }
+    renderRouteChip();
+  }
+
+  /* 핀을 꾱어서 정밀하게 옴기기 / 살짝 누르면 수정 */
+  function bindPinDrag(el, key){
+    var st = null;
+    el.addEventListener("pointerdown", function(ev){
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      ev.stopPropagation();
+      st = { x0: ev.clientX, y0: ev.clientY, moved:false, id: ev.pointerId, pt:null };
+      try { el.setPointerCapture(ev.pointerId); } catch(e){}
+    });
+    el.addEventListener("pointermove", function(ev){
+      if (!st || ev.pointerId !== st.id) return;
+      var dx = ev.clientX - st.x0, dy = ev.clientY - st.y0;
+      if (!st.moved && Math.sqrt(dx*dx + dy*dy) < 4) return;
+      st.moved = true;
+      el.classList.add("drag");
+      var r = mapV().getBoundingClientRect();
+      var inv = mapInv(ev.clientX - r.left, ev.clientY - r.top);
+      var nx = clamp01(inv.x), ny = clamp01(inv.y);
+      el.dataset.x = nx; el.dataset.y = ny;
+      var p = mapToScreen(nx, ny);
+      el.style.left = p.sx + "px"; el.style.top = p.sy + "px";
+      drawRoute();
+      if (editingPin === key) showPeCoord(nx, ny);
+      st.pt = { x:nx, y:ny };
+    });
+    el.addEventListener("pointerup", function(ev){
+      if (!st || ev.pointerId !== st.id) return;
+      var moved = st.moved, pt = st.pt;
+      st = null;
+      el.classList.remove("drag");
+      if (moved && pt){
+        var rec = readJSON(key);
+        if (rec){
+          rec.x = +pt.x.toFixed(4); rec.y = +pt.y.toFixed(4);
+          store(key, JSON.stringify(rec));
+        }
+        renderMapPins();
+        toast("핀을 옴겼어요 · x " + (pt.x*100).toFixed(1) + "% · y " + (pt.y*100).toFixed(1) + "%");
+      } else {
+        openPinEditor(key);
+      }
+    });
+    el.addEventListener("pointercancel", function(){
+      st = null; el.classList.remove("drag");
+    });
+    el.addEventListener("keydown", function(ev){
+      if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openPinEditor(key); }
+    });
   }
 
   function buildPinTypes(){
@@ -1662,6 +2153,11 @@
     });
   }
 
+  function showPeCoord(x, y){
+    var c = $("#peCoord");
+    if (c) c.textContent = "x " + (x*100).toFixed(1) + "% · y " + (y*100).toFixed(1) + "%";
+  }
+
   function openPinEditor(key){
     var rec = readJSON(key);
     if (!rec) return;
@@ -1671,6 +2167,7 @@
     $("#peDot").style.setProperty("--pc", t.color);
     $("#peName").value = rec.label || t.label;
     $("#peNote").value = rec.note || "";
+    showPeCoord(rec.x, rec.y);
     $("#pinEditor").hidden = false;
     renderMapPins();
     $("#pinEditor").scrollIntoView({ behavior:"smooth", block:"nearest" });
@@ -1700,6 +2197,12 @@
     var key = editingPin;
     arm(this, "정말 지울까?", function(){
       drop(key);
+      if (routeSel && (routeSel.from === key || routeSel.to === key)){
+        routeSel = { from: routeSel.from === key ? null : routeSel.from,
+                     to: routeSel.to === key ? null : routeSel.to };
+        if (!routeSel.from || !routeSel.to) routeSel = null;
+        routeSave();
+      }
       editingPin = null;
       $("#pinEditor").hidden = true;
       renderMap();
@@ -1707,27 +2210,309 @@
     });
   });
 
-  $("#pinLayer").addEventListener("click", function(e){
-    if (!lsGet(K.map)) return;
-    if (e.target && e.target.closest && e.target.closest(".mpin")) return;
-    var r = this.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    var x = (e.clientX - r.left) / r.width;
-    var y = (e.clientY - r.top) / r.height;
-    x = Math.min(.965, Math.max(.035, x));
-    y = Math.min(.97, Math.max(.03, y));
+  /* 0.5%씩 미세 이동 */
+  $$("#peNudge button").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (!editingPin) return;
+      var rec = readJSON(editingPin);
+      if (!rec) return;
+      var step = 0.005;
+      var d = b.getAttribute("data-pn");
+      if (d === "u") rec.y = clamp01(rec.y - step);
+      else if (d === "d") rec.y = clamp01(rec.y + step);
+      else if (d === "l") rec.x = clamp01(rec.x - step);
+      else rec.x = clamp01(rec.x + step);
+      rec.x = +rec.x.toFixed(4); rec.y = +rec.y.toFixed(4);
+      if (!store(editingPin, JSON.stringify(rec))) return;
+      var el = $('#pinLayer .mpin[data-key="' + editingPin + '"]');
+      if (el){ el.dataset.x = rec.x; el.dataset.y = rec.y; }
+      layPins();
+      showPeCoord(rec.x, rec.y);
+    });
+  });
+
+  /* ---------- 배치도 동선 ---------- */
+  function routeLoad(){
+    var r = readJSON(K.mapRoute);
+    routeSel = (r && r.from && r.to) ? { from:r.from, to:r.to } : null;
+    renderRouteChip();
+  }
+  function routeSave(){
+    if (routeSel && routeSel.from && routeSel.to) store(K.mapRoute, JSON.stringify(routeSel));
+    else drop(K.mapRoute);
+  }
+  function renderRouteChip(){
+    var chip = $("#routeChip");
+    if (!chip) return;
+    var a = routeSel && routeSel.from ? readJSON(routeSel.from) : null;
+    var b = routeSel && routeSel.to ? readJSON(routeSel.to) : null;
+    if (!a || !b){ chip.hidden = true; drawRoute(); return; }
+    chip.hidden = false;
+    $("#rcFrom").textContent = a.label || (MT[a.type] || MT.etc).label;
+    $("#rcTo").textContent = b.label || (MT[b.type] || MT.etc).label;
+    drawRoute();
+  }
+  function setRouteEnd(which){
+    if (!editingPin) return;
+    var other = routeSel ? (which === "from" ? routeSel.to : routeSel.from) : null;
+    if (other === editingPin) other = null;
+    routeSel = which === "from" ? { from: editingPin, to: other } : { from: other, to: editingPin };
+    if (!routeSel.from || !routeSel.to) routeSel = { from: routeSel.from, to: routeSel.to };
+    routeSave();
+    renderMapPins();
+    if (routeSel.from && routeSel.to){
+      toast("동선을 그렸어요. 도면의 점선과 화살표를 보세요.");
+    } else {
+      toast(which === "from"
+        ? "출발점으로 잡았어요. 다른 핀에서 '여기로 도착'을 누르세요."
+        : "도착점으로 잡았어요. 다른 핀에서 '여기서 출발'을 누르세요.");
+    }
+  }
+  $("#peFrom").addEventListener("click", function(){ setRouteEnd("from"); });
+  $("#peTo").addEventListener("click", function(){ setRouteEnd("to"); });
+  $("#rcClear").addEventListener("click", function(){
+    routeSel = null; routeSave(); renderMapPins();
+    toast("동선 표시를 지웠어요.");
+  });
+  $("#rcFit").addEventListener("click", zoomToRoute);
+
+  function zoomToRoute(){
+    if (!routeSel || !MP.ready) return;
+    var a = readJSON(routeSel.from), b = readJSON(routeSel.to);
+    if (!a || !b) return;
+    var minx = Math.min(a.x, b.x), maxx = Math.max(a.x, b.x);
+    var miny = Math.min(a.y, b.y), maxy = Math.max(a.y, b.y);
+    var pad = 0.16;
+    var wf = Math.max(0.1, (maxx - minx) + pad*2);
+    var hf = Math.max(0.1, (maxy - miny) + pad*2);
+    var s = Math.min(MP.vw/(wf*MP.fitW), MP.vh/(hf*MP.fitH));
+    s = Math.min(MAP_MAX, Math.max(MAP_MIN, s));
+    MP.s = s;
+    MP.tx = MP.vw/2 - ((minx+maxx)/2)*MP.fitW*s;
+    MP.ty = MP.vh/2 - ((miny+maxy)/2)*MP.fitH*s;
+    mapClamp(); mapApply();
+    toast("두 핀이 한 화면에 들어오게 맞췄어요.");
+  }
+
+  /* ---------- 핀 찍기·확대·이동 ---------- */
+  function hideHint(){
+    var h = $("#mapHint");
+    if (h) h.classList.add("off");
+  }
+  setTimeout(hideHint, 6000);
+
+  function zoomAt(ns, fx, fy){
+    if (!MP.ready) return;
+    ns = Math.min(MAP_MAX, Math.max(MAP_MIN, ns));
+    if (Math.abs(ns - MP.s) < 0.001) return;
+    var k = ns / MP.s;
+    MP.tx = fx - (fx - MP.tx) * k;
+    MP.ty = fy - (fy - MP.ty) * k;
+    MP.s = ns;
+    mapClamp(); mapApply();
+    hideHint();
+  }
+
+  $("#zoomIn").addEventListener("click", function(){
+    var v = mapV(); zoomAt(MP.s*1.5, v.clientWidth/2, v.clientHeight/2);
+  });
+  $("#zoomOut").addEventListener("click", function(){
+    var v = mapV(); zoomAt(MP.s/1.5, v.clientWidth/2, v.clientHeight/2);
+  });
+  $("#zoomFit").addEventListener("click", function(){
+    mapFit(false);
+    toast("배치도를 화면에 맞췄어요.");
+  });
+
+  function handleTap(pt){
+    var inv = mapInv(pt.x, pt.y);
+    var x = clamp01(inv.x), y = clamp01(inv.y);
+    if (preciseMode) showPlacer(x, y);
+    else placePinAt(x, y);
+  }
+
+  function placePinAt(x, y){
     var t = MT[mapType] || MT.etc;
     var id = Date.now().toString(36) + Math.random().toString(36).slice(2,4);
+    var key = "fc_mappin_" + id;
     var rec = {
       label: (pendingMapName && mapType === "etc") ? pendingMapName : t.label,
-      type: mapType, x:x, y:y, note:"", at:new Date().toISOString()
+      type: mapType, x: +clamp01(x).toFixed(4), y: +clamp01(y).toFixed(4),
+      note:"", at:new Date().toISOString()
     };
     pendingMapName = null;
-    if (!store("fc_mappin_" + id, JSON.stringify(rec))) return;
+    if (!store(key, JSON.stringify(rec))) return;
     renderMap();
-    openPinEditor("fc_mappin_" + id);
-    toast(t.emoji + " " + t.label + " 핀을 찍었어요. 이름과 메모를 적어두세요.");
+    openPinEditor(key);
+    toast(t.emoji + " " + t.label + " 핀을 찍었어요. 이름·메모로 다듬어 두세요.");
+  }
+
+  /* 정밀 찍기 */
+  function showPlacer(x, y){
+    pendingPt = { x: x, y: y };
+    $("#placer").hidden = false;
+    $("#mapMini").hidden = false;
+    updatePlCoord();
+    placeCross();
+    var v = mapV();
+    if (v) v.scrollIntoView({ behavior:"smooth", block:"center" });
+  }
+  function cancelPlacer(){
+    pendingPt = null;
+    var p = $("#placer");
+    if (p) p.hidden = true;
+    var m = $("#mapMini");
+    if (m) m.hidden = true;
+    placeCross();
+  }
+  function updatePlCoord(){
+    var el = $("#plCoord");
+    if (el && pendingPt) el.textContent = "x " + (pendingPt.x*100).toFixed(1) + "% · y " + (pendingPt.y*100).toFixed(1) + "%";
+  }
+  function setPrecise(on){
+    preciseMode = !!on;
+    $("#segTap").classList.toggle("on", !preciseMode);
+    $("#segPrecise").classList.toggle("on", preciseMode);
+    $("#mapTip").innerHTML = preciseMode
+      ? "🎯 <b>정밀 찍기</b> — 도면을 탭하면 십자선이 생겨요. 화살표로 미세 조정한 뒤 <b>여기 찍기</b>."
+      : "👆 <b>도면을 탭</b>하면 핀이 찍혀요. 두 손가락으로 확대하고, 끌어서 옮겨 보세요.";
+    if (!preciseMode) cancelPlacer();
+  }
+  $("#segTap").addEventListener("click", function(){ setPrecise(false); });
+  $("#segPrecise").addEventListener("click", function(){ setPrecise(true); });
+
+  $$("[data-nudge]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if (!pendingPt) return;
+      var d = b.getAttribute("data-nudge");
+      var step = plStepPct/100;
+      if (d === "u") pendingPt.y = clamp01(pendingPt.y - step);
+      else if (d === "d") pendingPt.y = clamp01(pendingPt.y + step);
+      else if (d === "l") pendingPt.x = clamp01(pendingPt.x - step);
+      else if (d === "r") pendingPt.x = clamp01(pendingPt.x + step);
+      updatePlCoord();
+      placeCross();
+    });
   });
+  function cyclePlStep(){
+    plStepPct = plStepPct === 1 ? 0.3 : (plStepPct === 0.3 ? 0.1 : 1);
+    var a = $("#plStep"), b = $("#miniStep");
+    if (a) a.textContent = "이동 폭 " + plStepPct.toFixed(1) + "%";
+    if (b) b.textContent = plStepPct.toFixed(1).replace(".0", "") + "%";
+    toast("한 번에 " + plStepPct.toFixed(1) + "%씩 움직여요.");
+  }
+  $("#plStep").addEventListener("click", cyclePlStep);
+  $("#miniStep").addEventListener("click", cyclePlStep);
+  $$("[data-pl]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var act = b.getAttribute("data-pl");
+      if (act === "drop"){
+        if (!pendingPt) return;
+        var pt = { x: pendingPt.x, y: pendingPt.y };
+        cancelPlacer();
+        placePinAt(pt.x, pt.y);
+      } else {
+        cancelPlacer();
+        toast("정밀 찍기를 취소했어요.");
+      }
+    });
+  });
+
+  /* 끌기·핀치·탭 */
+  (function bindMapGestures(){
+    var view = mapV();
+    if (!view) return;
+    var pts = {}, mode = null, base = null, moved = false, tap = null;
+
+    function local(ev){
+      var r = view.getBoundingClientRect();
+      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    }
+    function count(){ var n = 0; for (var k in pts){ if (pts.hasOwnProperty(k)) n++; } return n; }
+    function reinit(){
+      mode = null; base = null; tap = null; moved = false;
+      var ids = Object.keys(pts);
+      if (ids.length === 1){
+        var p = pts[ids[0]];
+        mode = "pan";
+        base = { x:p.x, y:p.y, tx:MP.tx, ty:MP.ty };
+      } else if (ids.length >= 2){
+        var a = pts[ids[0]], b = pts[ids[1]];
+        var mid = local({ clientX:(a.x+b.x)/2, clientY:(a.y+b.y)/2 });
+        mode = "pinch";
+        base = {
+          d0: Math.sqrt(Math.pow(a.x-b.x,2) + Math.pow(a.y-b.y,2)) || 1,
+          s0: MP.s, mx: mid.x, my: mid.y, tx: MP.tx, ty: MP.ty
+        };
+      }
+    }
+
+    view.addEventListener("pointerdown", function(ev){
+      if (ev.target.closest(".map-zoom") || ev.target.closest(".map-mini")) return;
+      if (!MP.ready) return;
+      pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      try { view.setPointerCapture(ev.pointerId); } catch(e){}
+      if (count() === 1){
+        var p = local(ev);
+        tap = { x:p.x, y:p.y, t:Date.now() };
+        moved = false; mode = "pan";
+        base = { x:ev.clientX, y:ev.clientY, tx:MP.tx, ty:MP.ty };
+      } else {
+        reinit();
+        moved = true; tap = null;
+      }
+    });
+
+    view.addEventListener("pointermove", function(ev){
+      if (!pts[ev.pointerId]) return;
+      pts[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+      if (mode === "pinch" && count() >= 2 && base){
+        var ids = Object.keys(pts);
+        var a = pts[ids[0]], b = pts[ids[1]];
+        var d = Math.sqrt(Math.pow(a.x-b.x,2) + Math.pow(a.y-b.y,2)) || 1;
+        var scale = Math.min(MAP_MAX, Math.max(MAP_MIN, base.s0 * d / base.d0));
+        var k = scale / base.s0;
+        MP.tx = base.mx - (base.mx - base.tx) * k;
+        MP.ty = base.my - (base.my - base.ty) * k;
+        MP.s = scale;
+        mapClamp(); mapApply();
+      } else if (mode === "pan" && base){
+        var dx = ev.clientX - base.x, dy = ev.clientY - base.y;
+        if (!moved){
+          if (Math.sqrt(dx*dx + dy*dy) < 7) return;
+          moved = true;
+          view.classList.add("dragging");
+        }
+        MP.tx = base.tx + dx; MP.ty = base.ty + dy;
+        mapClamp(); mapApply();
+      }
+    });
+
+    function finish(ev){
+      if (!pts[ev.pointerId]) return;
+      var single = count() === 1;
+      var wasMoved = moved, t = tap, wasPan = mode === "pan";
+      delete pts[ev.pointerId];
+      view.classList.remove("dragging");
+      if (single && t && !wasMoved && wasPan && Date.now() - t.t < 700){
+        mode = null; base = null; tap = null; moved = false;
+        handleTap(t);
+        return;
+      }
+      reinit();
+    }
+    view.addEventListener("pointerup", finish);
+    view.addEventListener("pointercancel", finish);
+    view.addEventListener("wheel", function(ev){
+      if (!MP.ready) return;
+      ev.preventDefault();
+      var p = local(ev);
+      zoomAt(MP.s * (ev.deltaY > 0 ? 0.88 : 1.14), p.x, p.y);
+    }, { passive:false });
+  })();
+
+  $("#mapImg").addEventListener("load", function(){ mapFit(false); });
+  window.addEventListener("resize", function(){ if (!$("#mapHas").hidden) mapFit(true); });
 
   $("#mapFile").addEventListener("change", function(){
     var f = this.files && this.files[0];
@@ -1968,13 +2753,16 @@
     var list = steps();
     var n = list.length ? (list[list.length - 1].i + 1) : 1;
     var id = Date.now().toString(36) + Math.random().toString(36).slice(2,4);
-    if (!store("fc_step_" + id, JSON.stringify({ t:t, i:n, at:new Date().toISOString() }))) return;
+    var key = "fc_step_" + id;
+    if (!store(key, JSON.stringify({ t:t, i:n, at:new Date().toISOString() }))) return;
+    freshStep = key;
     if (revOn){
       revOn = false; revIdx = 0;
       $("#revPanel").hidden = true;
       $("#btnReverse").hidden = false;
     }
     renderRoute();
+    toast(STEP[t].label + " " + n + "걸음째 · 🏷 버튼으로 랜드마크를 남겨두세요.");
     say(STEP[t].label + "을 " + n + "번째로 기록했어요.");
   }
 
@@ -1996,12 +2784,26 @@
     if (revOn) renderReverse();
   }
 
+  var QUICK_NOTES = ["3번 탱크 앞", "노란 계단", "파란 문", "기둥 12번", "사거리", "엘리베이터"];
+
+  function saveStepNote(key, note){
+    var rec = readJSON(key);
+    if (!rec) return;
+    var v = String(note == null ? "" : note).trim().slice(0, 30);
+    rec.note = v;
+    if (!store(key, JSON.stringify(rec))) return;
+    freshStep = null;
+    renderSteps();
+    if (revOn) renderReverse();
+    toast(v ? "랜드마크 메모를 붙였어요 · " + v : "메모를 지웠어요.");
+  }
+
   function renderSteps(){
     var box = $("#steps");
     box.innerHTML = "";
     var normal = steps();
     var list = revOn ? normal.slice().reverse().map(function(s){
-      return { t: FLIP[s.t], orig: s.t, at: s.at, i: s.i, rev: true };
+      return { t: FLIP[s.t], orig: s.t, at: s.at, i: s.i, key: s.key, note: s.note, rev: true };
     }) : normal;
 
     if (!list.length){
@@ -2017,19 +2819,51 @@
       if (s.rev) cls.push("flip");
       if (s.rev && idx === revIdx) cls.push("now");
       if (s.rev && idx < revIdx) cls.push("past");
+      if (!s.rev && freshStep && s.key === freshStep) cls.push("fresh");
       li.className = cls.join(" ");
+      var note = String(s.note || "").trim();
       li.innerHTML =
-        '<span class="n">' + (idx + 1) + '</span>' +
-        '<span class="g">' + STEP[s.t].g + '</span>' +
-        '<span class="t">' + esc(STEP[s.t].label) + '</span>' +
-        (s.rev ? '<span class="flip-tag">반대</span>' : '<span class="tm">' + hhmm(s.at) + '</span>') +
-        (s.rev ? '' : '<button class="sdel" aria-label="이 단계 지우기">✕</button>');
+        '<div class="row">' +
+          '<span class="n">' + (idx + 1) + '</span>' +
+          '<span class="g">' + STEP[s.t].g + '</span>' +
+          '<span class="t"><b>' + esc(STEP[s.t].label) + '</b>' +
+            (note ? '<small>🏷 ' + esc(note) + '</small>' : '') +
+          '</span>' +
+          (s.rev ? '<span class="flip-tag">반대</span>' : '<span class="tm">' + hhmm(s.at) + '</span>') +
+          (s.rev ? '' : '<button class="snote' + (note ? ' has' : '') + '" type="button" aria-label="랜드마크 메모">🏷</button>') +
+          (s.rev ? '' : '<button class="sdel" type="button" aria-label="이 단계 지우기">✕</button>') +
+        '</div>' +
+        (s.rev ? '' :
+          '<div class="note-edit" hidden>' +
+            '<input type="text" maxlength="30" placeholder="예: 3번 탱크 앞, 노란 계단" enterkeyhint="done" autocomplete="off" value="' + esc(note) + '">' +
+            '<button class="nbtn" type="button" data-act="noteSave">저장</button>' +
+            '<div class="qk">' + QUICK_NOTES.map(function(q){
+              return '<button type="button" data-q="' + esc(q) + '">' + esc(q) + '</button>';
+            }).join('') + '</div>' +
+          '</div>');
+
       if (!s.rev){
+        var ed = li.querySelector(".note-edit");
+        var inp = li.querySelector("input");
+        li.querySelector(".snote").addEventListener("click", function(){
+          ed.hidden = !ed.hidden;
+          if (!ed.hidden){ inp.value = note; inp.focus(); }
+        });
+        inp.addEventListener("keydown", function(ev){
+          if (ev.key === "Enter"){ ev.preventDefault(); saveStepNote(s.key, inp.value); }
+        });
+        li.querySelector('[data-act="noteSave"]').addEventListener("click", function(){
+          saveStepNote(s.key, inp.value);
+        });
+        $$(".qk button", li).forEach(function(qb){
+          qb.addEventListener("click", function(){ saveStepNote(s.key, qb.getAttribute("data-q")); });
+        });
         li.querySelector(".sdel").addEventListener("click", function(ev){
           arm(ev.currentTarget, "✕?", function(){
             drop(s.key);
+            if (freshStep === s.key) freshStep = null;
             renderRoute();
-            toast("마지막 기록을 지웠어요.");
+            toast("기록을 지웠어요.");
           });
         });
       }
@@ -2039,7 +2873,7 @@
 
   function revList(){
     return steps().slice().reverse().map(function(s){
-      return { t: FLIP[s.t], orig: s.t, at: s.at, rev: true };
+      return { t: FLIP[s.t], orig: s.t, at: s.at, key: s.key, note: s.note, rev: true };
     });
   }
 
@@ -2050,26 +2884,36 @@
     var done = revIdx >= total;
     var badge = $("#revBadge"), cnt = $("#revCount");
     badge.textContent = "되돌아가기 · " + startLabel();
-    cnt.textContent = (done ? total : (revIdx + 1)) + " / " + total;
+    cnt.textContent = (done ? total : (revIdx + 1)) + " / " + total + " 단계";
+    var bar = $("#revBar");
+    if (bar) bar.style.width = Math.round((done ? total : revIdx) / total * 100) + "%";
     $("#revPrev").disabled = (revIdx === 0);
+
+    var memoEl = $("#revMemo");
 
     if (done){
       $("#revGlyph").textContent = "🏁";
       $("#revDir").textContent = "도착!";
       $("#revSub").textContent = startLabel() + "까지 되돌아왔어요. 여기서부터는 익숙한 길이에요.";
-      $("#revNote").textContent = total + "단계 모두 되돌아왔어요.";
+      $("#revNote").textContent = total + "걸음 · 남은 0걸음";
+      if (memoEl){ memoEl.className = "rev-memo"; memoEl.textContent = "🏁 " + startLabel() + " 도착"; }
       $("#revNext").hidden = true;
       $("#revPrev").hidden = false;
       $("#revPrev").textContent = "← 마지막 단계";
       $("#revPrev").disabled = false;
     } else {
       var s = rev[revIdx];
+      var note = String(s.note || "").trim();
       $("#revGlyph").textContent = STEP[s.t].g;
       $("#revDir").textContent = STEP[s.t].label;
       $("#revSub").textContent = (s.t === s.orig)
         ? "왔을 때도 직진이었어요. 그대로 쭉 가세요."
         : "왔을 때는 " + STEP[s.orig].label + " — 이제 반대로 " + STEP[s.t].label + " 하세요.";
-      $("#revNote").textContent = "남은 " + (total - revIdx) + "단계 · " + startLabel() + "까지";
+      $("#revNote").textContent = "남은 " + (total - revIdx) + "걸음 · " + startLabel() + "까지";
+      if (memoEl){
+        if (note){ memoEl.className = "rev-memo"; memoEl.textContent = "🏷 " + note; }
+        else { memoEl.className = "rev-memo none"; memoEl.textContent = "🏷 메모 없음 — 이 갈림길을 떠올려 보세요"; }
+      }
       $("#revNext").hidden = false;
       $("#revPrev").hidden = false;
       $("#revPrev").textContent = "← 이전";
@@ -2187,6 +3031,7 @@
   buildPinTypes();
   renderLoc();
   renderPins();
+  routeLoad();
   renderMap();
   renderMemos();
   renderStart();
