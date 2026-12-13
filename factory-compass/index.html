@@ -413,6 +413,55 @@
   .route-chip .rc-fit{margin-left:auto; font-size:11.5px; font-weight:800; color:var(--blue); text-decoration:underline; text-underline-offset:2px}
   .route-chip .rc-x{font-size:12px; font-weight:800; color:var(--ink-3); padding:0 2px}
 
+  /* ---------- 실제 지도 ---------- */
+  .gmap-card{padding:12px}
+  .gmap-pick{display:flex; gap:6px; flex-wrap:wrap; min-width:0}
+  .gmap-pick:empty{display:none}
+  .gmap-empty{padding:6px 4px 2px; text-align:center}
+  .gmap-empty .big{font-size:30px; line-height:1}
+  .gmap-empty p{font-size:13px; color:var(--ink-2); margin:8px 0 11px; line-height:1.5; word-break:keep-all}
+  .gmap-empty p b{color:var(--ink)}
+  .gmap-empty-act{display:flex; gap:7px; justify-content:center; flex-wrap:wrap}
+  .gmap-frame{
+    margin-top:10px; border-radius:14px; overflow:hidden; background:var(--field);
+    border:1px solid var(--line); line-height:0;
+  }
+  .gmap-frame iframe{display:block; width:100%; height:240px; border:0}
+  .gmap-bar{display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap}
+  .gmap-bar b{font-size:14.5px; font-weight:800; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .gmap-bar > span{font-size:11px; color:var(--ink-3); font-variant-numeric:tabular-nums}
+  .gmap-zoomset{margin-left:auto; display:flex; gap:3px; flex:0 0 auto}
+  .gmap-zoomset button{
+    width:32px; height:26px; border-radius:8px; background:var(--field);
+    border:1px solid var(--line); font-size:11px; font-weight:800; color:var(--ink-3);
+  }
+  .gmap-zoomset button.on{background:var(--ink); border-color:var(--ink); color:var(--card)}
+  @media (prefers-color-scheme: dark){ .gmap-zoomset button.on{color:#12151A} }
+  .gmap-links{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:9px}
+  .gmap-links a{
+    min-height:42px; display:flex; align-items:center; justify-content:center; gap:5px;
+    border-radius:12px; border:1px solid var(--line); background:var(--field);
+    font-size:12.5px; font-weight:700; text-decoration:none; color:var(--ink);
+  }
+  .gmap-note{font-size:11.5px; color:var(--ink-3); margin:8px 0 0; line-height:1.45}
+
+  /* ---------- 안내 시트 탭/지도 ---------- */
+  .sheet-tabs{
+    display:flex; gap:4px; padding:4px; margin:6px 0 2px;
+    border-radius:14px; background:var(--field); border:1px solid var(--line);
+  }
+  .sheet-tabs button{
+    flex:1; min-height:38px; border-radius:11px;
+    font-size:12.5px; font-weight:800; color:var(--ink-3);
+  }
+  .sheet-tabs button.on{background:var(--card); color:var(--ink); box-shadow:0 6px 14px -10px rgba(0,0,0,.5)}
+  .c-map{
+    margin:10px 0 2px; border-radius:14px; overflow:hidden;
+    background:var(--field); border:1px solid var(--line); line-height:0;
+  }
+  .c-map iframe{display:block; width:100%; height:240px; border:0}
+  .c-map-name{text-align:center; font-size:12px; color:var(--ink-3); margin-top:6px; line-height:1.4}
+
   /* ---------- 사진 메모 ---------- */
   .shoot{
     display:flex; align-items:center; gap:10px; width:100%; text-align:left;
@@ -977,6 +1026,46 @@
       </section>
     </div>
 
+    <div id="gmapSection">
+      <div class="sec-head">
+        <h2>🗺️ 실제 지도</h2>
+        <span id="gmapState">없음</span>
+      </div>
+      <section class="card gmap-card" aria-label="실제 지도">
+        <div class="gmap-pick" id="gmapPick"></div>
+
+        <div class="gmap-empty" id="gmapEmpty">
+          <div class="big">🗺️</div>
+          <p>핀이나 내 위치를 고르면 여기에 <b>실제 지도</b>가 떠요.<br>지도가 안 뜨는 곳에서는 배치도·발자국으로 찾아가세요.</p>
+          <div class="gmap-empty-act">
+            <button class="btn btn-go" id="gmapLoc" type="button">📍 지금 위치 잡기</button>
+            <button class="btn" id="gmapToMap" type="button">🗺️ 배치도 핀으로 찾기</button>
+          </div>
+        </div>
+
+        <div id="gmapHas" hidden>
+          <div class="gmap-frame">
+            <iframe id="gmap" title="실제 지도" style="width:100%;height:240px;border:0"></iframe>
+          </div>
+          <div class="gmap-bar">
+            <b id="gmapName">—</b>
+            <span id="gmapCoord">—</span>
+            <span class="gmap-zoomset">
+              <button data-gz="17" type="button" class="on">17</button>
+              <button data-gz="18" type="button">18</button>
+            </span>
+          </div>
+          <div class="gmap-links">
+            <a id="glG" target="_blank" rel="noopener noreferrer">🛰️ Google 지도(위성)</a>
+            <a id="glN" target="_blank" rel="noopener noreferrer">🟢 네이버 지도</a>
+            <a id="glK" target="_blank" rel="noopener noreferrer">🟡 카카오맵</a>
+            <a id="glW" target="_blank" rel="noopener noreferrer">🚶 도보 길찾기</a>
+          </div>
+          <p class="gmap-note">지도는 전파가 있을 때만 떠요. 지도 안의 글자는 눌러도 안 열리니 위 링크를 쓰세요.</p>
+        </div>
+      </section>
+    </div>
+
     <div id="memoSection">
       <div class="sec-head">
         <h2>📸 어디였지? 사진 메모</h2>
@@ -1044,6 +1133,11 @@
     <b id="cName">핀</b>
     <button class="x" id="cClose" aria-label="닫기">✕</button>
   </div>
+  <div class="sheet-tabs" id="cTabs">
+    <button data-cview="compass" type="button" class="on">🧭 나침반</button>
+    <button data-cview="map" type="button">🗺️ 지도</button>
+  </div>
+  <div id="cCompassView">
   <div class="compass-stage">
     <span class="fwd" id="fwd" hidden>앞</span>
     <div class="dial" id="dial">
@@ -1062,6 +1156,13 @@
         </svg>
       </div>
     </div>
+  </div>
+  </div>
+  <div id="cMapView" hidden>
+    <div class="c-map">
+      <iframe id="cMap" title="목적지 실제 지도" style="width:100%;height:240px;border:0"></iframe>
+    </div>
+    <div class="c-map-name" id="cMapName">—</div>
   </div>
   <div class="c-clock" id="cClock" hidden></div>
   <div class="dist-big" id="cDist">위치 확인 중…</div>
@@ -1437,6 +1538,8 @@
         ? name + " 저장했어요. 다만 정확도가 ±" + rec.acc + "m라 조금 어긋날 수 있어요."
         : name + " 저장 완료 · 정확도 ±" + rec.acc + "m");
       say(name + " 핀을 저장했어요.");
+      gmapSel = { key:key, name:name, lat:rec.lat, lng:rec.lng };
+      gmapRender();
       $("#customName").value = "";
     }).catch(function(e){
       var why = posErrText(e);
@@ -1550,6 +1653,7 @@
       empty.textContent = "아직 저장한 핀이 없어요. 위 버튼으로 차·출입구·작업장을 먼저 찍어두면, 나중에 한 번에 찾아갈 수 있어요.";
       wrap.appendChild(empty);
     }
+    gmapRender();
   }
 
   function arm(btn, label, fn){
@@ -1600,6 +1704,9 @@
     active = pin;
     $("#cName").textContent = pin.name;
     $("#cIcon").textContent = pin.icon || "📌";
+    setCView("compass");
+    var cm = $("#cMap");
+    if (cm) cm.removeAttribute("src");
     $("#cDist").textContent = "위치 확인 중…";
     $("#cSub").textContent = "지금 서 있는 자리를 잡는 중이에요";
     $("#cMeta").textContent = "정확도를 위해 잠시만 기다려 주세요";
@@ -1636,16 +1743,54 @@
   function renderSheetLinks(pin){
     var box = $("#cLinks");
     box.innerHTML = "";
-    var kakao = document.createElement("a");
-    kakao.href = "https://map.kakao.com/link/map/" + encodeURIComponent(pin.name) + "," + pin.lat + "," + pin.lng;
-    kakao.target = "_blank"; kakao.rel = "noopener noreferrer";
-    kakao.textContent = "🛰️ 카카오맵";
-    var naver = document.createElement("a");
-    naver.href = "https://map.naver.com/p/search/" + pin.lat + "," + pin.lng;
-    naver.target = "_blank"; naver.rel = "noopener noreferrer";
-    naver.textContent = "🗺️ 네이버지도";
-    box.appendChild(kakao); box.appendChild(naver);
+    var la = Number(pin.lat).toFixed(6), ln = Number(pin.lng).toFixed(6);
+    var name = encodeURIComponent(pin.name || "목적지");
+    var list = [
+      { t:"🛰️ Google 지도", h:"https://www.google.com/maps/@" + la + "," + ln + ",18z/data=!3m1!1e3" },
+      { t:"🟡 카카오맵", h:"https://map.kakao.com/link/map/" + name + "," + la + "," + ln },
+      { t:"🟢 네이버 지도", h:"https://map.naver.com/p/search/" + la + "," + ln },
+      { t:"🚶 도보 길찾기", h:"https://map.kakao.com/link/to/" + name + "," + la + "," + ln }
+    ];
+    list.forEach(function(L){
+      var a = document.createElement("a");
+      a.href = L.h;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = L.t;
+      box.appendChild(a);
+    });
   }
+
+  /* 나침반 ↔ 실제 지도 전환 */
+  var cView = "compass";
+  function setCView(v){
+    cView = (v === "map") ? "map" : "compass";
+    var cv = $("#cCompassView"), mv = $("#cMapView");
+    if (cv) cv.hidden = cView !== "compass";
+    if (mv) mv.hidden = cView !== "map";
+    $$("#cTabs button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-cview") === cView);
+    });
+    if (cView === "map") loadSheetMap();
+  }
+  function loadSheetMap(){
+    if (!active) return;
+    var src = gmapSrc(active.lat, active.lng, 17);
+    var f = $("#cMap");
+    if (!f || !src) return;
+    // 한 번에 한 지도만 떠 있게: 카드 쪽 지도는 잠시 비운다
+    var card = $("#gmap");
+    if (card) card.removeAttribute("src");
+    if (f.getAttribute("src") !== src) f.setAttribute("src", src);
+    var nm = $("#cMapName");
+    if (nm){
+      nm.textContent = (active.name || "목적지") + " · " +
+        Number(active.lat).toFixed(5) + ", " + Number(active.lng).toFixed(5) + " · 지도가 안 뜨면 아래 링크로 여세요";
+    }
+  }
+  $$("#cTabs button").forEach(function(b){
+    b.addEventListener("click", function(){ setCView(b.getAttribute("data-cview")); });
+  });
 
   function renderSheetFallback(){
     var box = $("#cLinks");
@@ -1764,8 +1909,11 @@
     stopWatch();
     $("#sheet").hidden = true;
     $("#back").hidden = true;
+    var cm = $("#cMap");
+    if (cm) cm.removeAttribute("src");
     document.body.classList.remove("lock");
     active = null;
+    gmapShow();
   }
   $("#cClose").addEventListener("click", closeGuide);
   $("#back").addEventListener("click", closeGuide);
@@ -2548,6 +2696,118 @@
       toast(n ? "배치도와 핀 " + n + "개를 지웠어요." : "배치도를 지웠어요.");
     });
   });
+
+  /* ---------- 실제 지도(앱 내장) ---------- */
+  var gmapSel = null;   // { key, name, lat, lng }
+  var gmapZoom = 17;
+
+  function gmapSrc(lat, lng, z){
+    var la = Number(lat), ln = Number(lng);
+    if (!isFinite(la) || !isFinite(ln)) return null;
+    if (Math.abs(la) > 90 || Math.abs(ln) > 180) return null;
+    return "embed/googlemap/" + la.toFixed(6) + "," + ln.toFixed(6) + "," + (z || gmapZoom);
+  }
+  function gmapPoints(){
+    var out = [];
+    if (pos && typeof pos.lat === "number"){
+      out.push({ key:"pos", icon:"📍", name:"내 위치", lat:pos.lat, lng:pos.lng });
+    }
+    BUILTIN.forEach(function(b){
+      var p = readJSON(b.key);
+      if (p && typeof p.lat === "number" && typeof p.lng === "number"){
+        out.push({ key:b.key, icon:p.icon || b.icon, name:p.name || b.name, lat:p.lat, lng:p.lng });
+      }
+    });
+    customPins().forEach(function(p){
+      out.push({ key:p.key, icon:p.icon || "📌", name:p.name || "저장한 곳", lat:p.lat, lng:p.lng });
+    });
+    return out;
+  }
+  function gmapSelect(key){
+    var p = gmapPoints().filter(function(x){ return x.key === key; })[0];
+    if (!p) return;
+    gmapSel = { key:p.key, name:p.name, lat:p.lat, lng:p.lng };
+    gmapRender();
+  }
+  function gmapRender(){
+    var pts = gmapPoints();
+    if (gmapSel){
+      var live = pts.filter(function(x){ return x.key === gmapSel.key; })[0];
+      if (live) gmapSel.name = live.name;
+    }
+    if (!gmapSel && pts.length){
+      gmapSel = { key:pts[0].key, name:pts[0].name, lat:pts[0].lat, lng:pts[0].lng };
+    }
+    if (gmapSel && !pts.filter(function(x){ return x.key === gmapSel.key; }).length){
+      gmapSel = pts.length ? { key:pts[0].key, name:pts[0].name, lat:pts[0].lat, lng:pts[0].lng } : null;
+    }
+
+    var box = $("#gmapPick");
+    if (box){
+      box.innerHTML = "";
+      pts.forEach(function(p){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip" + (gmapSel && gmapSel.key === p.key ? " on" : "");
+        b.innerHTML = esc(p.icon) + " " + esc(p.name);
+        b.addEventListener("click", function(){ gmapSelect(p.key); });
+        box.appendChild(b);
+      });
+    }
+    gmapShow();
+  }
+  function gmapShow(){
+    var has = !!gmapSel;
+    var empty = $("#gmapEmpty"), wrap = $("#gmapHas"), st = $("#gmapState");
+    if (empty) empty.hidden = has;
+    if (wrap) wrap.hidden = !has;
+    if (st) st.textContent = has ? (gmapPoints().length + "곳 중 선택") : (pos ? "핀 없음" : "없음");
+    if (!has) return;
+    var la = Number(gmapSel.lat).toFixed(6), ln = Number(gmapSel.lng).toFixed(6);
+    var src = gmapSrc(gmapSel.lat, gmapSel.lng, gmapZoom);
+    var f = $("#gmap");
+    if (f && src && f.getAttribute("src") !== src) f.setAttribute("src", src);
+    var nm = $("#gmapName"), cd = $("#gmapCoord");
+    if (nm) nm.textContent = gmapSel.name;
+    if (cd) cd.textContent = Number(gmapSel.lat).toFixed(5) + ", " + Number(gmapSel.lng).toFixed(5);
+    var g = $("#glG"), n = $("#glN"), k = $("#glK"), w = $("#glW");
+    if (g) g.href = "https://www.google.com/maps/@" + la + "," + ln + "," + (gmapZoom + 1) + "z/data=!3m1!1e3";
+    if (n) n.href = "https://map.naver.com/p/search/" + la + "," + ln;
+    if (k) k.href = "https://map.kakao.com/link/map/" + encodeURIComponent(gmapSel.name) + "," + la + "," + ln;
+    if (w) w.href = "https://map.kakao.com/link/to/" + encodeURIComponent(gmapSel.name) + "," + la + "," + ln;
+  }
+
+  $$(".gmap-zoomset button").forEach(function(b){
+    b.addEventListener("click", function(){
+      gmapZoom = parseInt(b.getAttribute("data-gz"), 10) || 17;
+      $$(".gmap-zoomset button").forEach(function(x){ x.classList.toggle("on", x === b); });
+      gmapShow();
+    });
+  });
+
+  $("#gmapLoc").addEventListener("click", function(){
+    var btn = this;
+    btn.disabled = true;
+    var old = btn.textContent;
+    btn.innerHTML = '<span class="spin"></span> 잡는 중';
+    getPos().then(function(p){
+      if (remember(p)){
+        gmapSel = { key:"pos", name:"내 위치", lat:pos.lat, lng:pos.lng };
+        gmapRender();
+        toast("내 위치를 지도에 올렸어요.");
+      } else {
+        toast("위치가 튜어서 이전 자리를 그대로 씁니다.");
+      }
+    }).catch(function(e){
+      var why = posErrText(e);
+      toast(why);
+      showFallback(why + " 아래 배치도·발자국으로도 찾을 수 있어요.");
+    }).then(function(){
+      btn.disabled = false;
+      btn.textContent = old;
+    });
+  });
+  $("#gmapToMap").addEventListener("click", function(){ jumpMap(); });
 
   /* ---------- 사진 크게 보기 ---------- */
   function openViewer(src, name){
